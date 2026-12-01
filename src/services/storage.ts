@@ -14,6 +14,7 @@ export interface Juego {
 }
 
 export interface Usuario {
+  id?: number;
   run: string;
   nombre: string;
   apellidos: string;
@@ -35,10 +36,12 @@ export interface ItemCarrito {
   cantidad: number;
 }
 
+const API_URL = "http://localhost:4040/api";
+
 // catalogo inicial de videojuegos precargados en la tienda
 export const juegosPorDefecto: Juego[] = [
   {
-    id: "JUEGO-1",
+    id: "1",
     codigo: "CP2099",
     nombre: "Cyberpunk 2099",
     descripcion: "Entra en el distopico mundo de Cyberpunk 2099.",
@@ -52,7 +55,7 @@ export const juegosPorDefecto: Juego[] = [
     enlace: "/Sitio-Juegos/Cyberpunk2099.html",
   },
   {
-    id: "JUEGO-2",
+    id: "2",
     codigo: "PC2000",
     nombre: "Pickcraft 2",
     descripcion: "Mas bloques que nunca, la aventura te espera.",
@@ -66,7 +69,7 @@ export const juegosPorDefecto: Juego[] = [
     enlace: "/Sitio-Juegos/Pickcraft2.html",
   },
   {
-    id: "JUEGO-3",
+    id: "3",
     codigo: "RG4000",
     nombre: "Resident Good 4",
     descripcion: "Leon nunca fue tan feliz como en Resident Good 4.",
@@ -80,7 +83,7 @@ export const juegosPorDefecto: Juego[] = [
     enlace: "/Sitio-Juegos/ResidentGood4.html",
   },
   {
-    id: "JUEGO-4",
+    id: "4",
     codigo: "F3000",
     nombre: "Fifa 3000",
     descripcion: "El simulador de futbol definitivo de Provoste-Vasquez.",
@@ -94,7 +97,7 @@ export const juegosPorDefecto: Juego[] = [
     enlace: "/Sitio-Juegos/Fifa3000.html",
   },
   {
-    id: "JUEGO-5",
+    id: "5",
     codigo: "OF6000",
     nombre: "Office Fighter 6",
     descripcion: "El torneo de lucha definitivo entre colegas de oficina.",
@@ -108,7 +111,7 @@ export const juegosPorDefecto: Juego[] = [
     enlace: "/Sitio-Juegos/OfficeFighter6.html",
   },
   {
-    id: "JUEGO-6",
+    id: "6",
     codigo: "MS2000",
     nombre: "Mariana Sisters 2",
     descripcion: "Aventura de plataformas y saltos de Mariana y sus hermanas.",
@@ -122,7 +125,7 @@ export const juegosPorDefecto: Juego[] = [
     enlace: "/Sitio-Juegos/MarianaSisters2.html",
   },
   {
-    id: "JUEGO-7",
+    id: "7",
     codigo: "TUNELS",
     nombre: "Tunels",
     descripcion:
@@ -137,7 +140,7 @@ export const juegosPorDefecto: Juego[] = [
     enlace: "/Sitio-Juegos/Tunels.html",
   },
   {
-    id: "JUEGO-8",
+    id: "8",
     codigo: "L4L200",
     nombre: "Left 4 Live 2",
     descripcion:
@@ -152,7 +155,7 @@ export const juegosPorDefecto: Juego[] = [
     enlace: "/Sitio-Juegos/Left4Live2.html",
   },
   {
-    id: "JUEGO-9",
+    id: "9",
     codigo: "AOK200",
     nombre: "Age of Kingdom 2",
     descripcion:
@@ -171,6 +174,7 @@ export const juegosPorDefecto: Juego[] = [
 // cuentas iniciales para pruebas del sistema
 export const usuariosPorDefecto: Usuario[] = [
   {
+    id: 1,
     run: "111111111",
     nombre: "Administrador",
     apellidos: "Principal",
@@ -183,6 +187,7 @@ export const usuariosPorDefecto: Usuario[] = [
     direccion: "Av. España 8",
   },
   {
+    id: 2,
     run: "222222222",
     nombre: "Carlos",
     apellidos: "Vargas",
@@ -195,6 +200,7 @@ export const usuariosPorDefecto: Usuario[] = [
     direccion: "Av. Providencia 1200",
   },
   {
+    id: 3,
     run: "19011022K",
     nombre: "Matias",
     apellidos: "Perez",
@@ -229,6 +235,47 @@ export function getJuegos(): Juego[] {
   return datos ? JSON.parse(datos) : juegosPorDefecto;
 }
 
+// obtiene los juegos desde el backend spring boot
+export async function obtenerJuegosApi(): Promise<Juego[]> {
+  try {
+    const respuesta = await fetch(API_URL + "/juegos");
+    if (!respuesta.ok) return getJuegos();
+
+    const lista = await respuesta.json();
+    const juegos: Juego[] = [];
+
+    for (const j of lista) {
+      let etiquetas = [j.categoria || "General"];
+      if (typeof j.etiquetas === "string" && j.etiquetas.trim() !== "") {
+        etiquetas = j.etiquetas.split(",").map((t: string) => t.trim());
+      }
+
+      juegos.push({
+        id: String(j.id),
+        codigo: j.codigo || "JUEGO-" + j.id,
+        nombre: j.nombre,
+        descripcion: j.descripcion || "",
+        precio: Number(j.precio),
+        stock: j.stock !== null && j.stock !== undefined ? Number(j.stock) : 10,
+        stockCritico:
+          j.stockCritico !== null && j.stockCritico !== undefined
+            ? Number(j.stockCritico)
+            : 3,
+        categoria: j.categoria || "General",
+        imagen: j.imagen || "/Assets/logo.png",
+        gameplay: j.gameplay || j.imagen || "/Assets/logo.png",
+        etiquetas: etiquetas,
+        enlace: j.enlace || "",
+      });
+    }
+
+    localStorage.setItem("lista_juegos", JSON.stringify(juegos));
+    return juegos;
+  } catch {
+    return getJuegos();
+  }
+}
+
 // agrega o actualiza un juego en el catalogo
 export function saveJuego(juego: Juego): Juego {
   const juegos = getJuegos();
@@ -247,11 +294,68 @@ export function saveJuego(juego: Juego): Juego {
   return juego;
 }
 
+// guarda o edita un juego en el backend
+export async function guardarJuegoApi(
+  juego: Juego,
+  esEdicion: boolean
+): Promise<Juego> {
+  const datosBackend = {
+    codigo: juego.codigo,
+    nombre: juego.nombre,
+    descripcion: juego.descripcion,
+    precio: Number(juego.precio),
+    stock: Number(juego.stock),
+    stockCritico: Number(juego.stockCritico || 0),
+    categoria: juego.categoria,
+    imagen: juego.imagen,
+    gameplay: juego.gameplay || juego.imagen,
+    etiquetas: juego.etiquetas.join(", "),
+    enlace: juego.enlace,
+  };
+
+  try {
+    const idNum = Number(juego.id);
+    let url = API_URL + "/juegos";
+    let metodo = "POST";
+
+    if (esEdicion && !isNaN(idNum) && idNum > 0) {
+      url = API_URL + "/juegos/" + idNum;
+      metodo = "PUT";
+    }
+
+    const respuesta = await fetch(url, {
+      method: metodo,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(datosBackend),
+    });
+
+    if (!respuesta.ok) return saveJuego(juego);
+
+    await obtenerJuegosApi();
+    return juego;
+  } catch {
+    return saveJuego(juego);
+  }
+}
+
 // elimina un juego del catalogo por id
 export function deleteJuego(id: string): void {
   const juegos = getJuegos();
   const filtrados = juegos.filter((j) => j.id !== id);
   localStorage.setItem("lista_juegos", JSON.stringify(filtrados));
+}
+
+// elimina un juego en el backend por su id
+export async function eliminarJuegoApi(id: string): Promise<void> {
+  try {
+    const idNum = Number(id);
+    if (!isNaN(idNum) && idNum > 0) {
+      await fetch(API_URL + "/juegos/" + idNum, { method: "DELETE" });
+    }
+    deleteJuego(id);
+  } catch {
+    deleteJuego(id);
+  }
 }
 
 // busca un juego especifico por su id
@@ -265,6 +369,20 @@ export function getUsuarios(): Usuario[] {
   cargarDatosIniciales();
   const datos = localStorage.getItem("lista_usuarios");
   return datos ? JSON.parse(datos) : usuariosPorDefecto;
+}
+
+// obtiene la lista de usuarios desde el backend
+export async function obtenerUsuariosApi(): Promise<Usuario[]> {
+  try {
+    const respuesta = await fetch(API_URL + "/usuarios");
+    if (!respuesta.ok) return getUsuarios();
+
+    const usuarios: Usuario[] = await respuesta.json();
+    localStorage.setItem("lista_usuarios", JSON.stringify(usuarios));
+    return usuarios;
+  } catch {
+    return getUsuarios();
+  }
 }
 
 // guarda o modifica un usuario buscando por su run o correo
@@ -296,12 +414,60 @@ export function saveUsuario(usuario: Usuario): Usuario {
   return usuario;
 }
 
+// guarda o edita un usuario en el backend
+export async function guardarUsuarioApi(
+  usuario: Usuario,
+  esEdicion = false
+): Promise<Usuario> {
+  const runLimpio = usuario.run.replace(/[^0-9kK]/g, "").toUpperCase();
+  const datos: Usuario = {
+    ...usuario,
+    run: runLimpio,
+    password: usuario.password || "1234",
+  };
+
+  try {
+    let url = API_URL + "/usuarios";
+    let metodo = "POST";
+
+    if (esEdicion && usuario.id) {
+      url = API_URL + "/usuarios/" + usuario.id;
+      metodo = "PUT";
+    }
+
+    const respuesta = await fetch(url, {
+      method: metodo,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(datos),
+    });
+
+    if (!respuesta.ok) return saveUsuario(datos);
+
+    await obtenerUsuariosApi();
+    return datos;
+  } catch {
+    return saveUsuario(datos);
+  }
+}
+
 // borra un usuario por su run
 export function deleteUsuario(run: string): void {
   const usuarios = getUsuarios();
   const runLimpio = run.replace(/[^0-9kK]/g, "").toUpperCase();
   const filtrados = usuarios.filter((u) => u.run !== runLimpio);
   localStorage.setItem("lista_usuarios", JSON.stringify(filtrados));
+}
+
+// borra un usuario en el backend por su id
+export async function eliminarUsuarioApi(usuario: Usuario): Promise<void> {
+  try {
+    if (usuario.id) {
+      await fetch(API_URL + "/usuarios/" + usuario.id, { method: "DELETE" });
+    }
+    deleteUsuario(usuario.run);
+  } catch {
+    deleteUsuario(usuario.run);
+  }
 }
 
 // busca un usuario por su run
@@ -337,6 +503,32 @@ export function guardarCarrito(carrito: ItemCarrito[]): void {
   localStorage.setItem("vapro_carrito", JSON.stringify(carrito));
 }
 
+// obtiene los items del carrito guardados en el backend
+export async function obtenerCarritoApi(): Promise<ItemCarrito[]> {
+  try {
+    const respuesta = await fetch(API_URL + "/carrito");
+    if (!respuesta.ok) return getCarrito();
+
+    const lista = await respuesta.json();
+    const items: ItemCarrito[] = [];
+
+    for (const i of lista) {
+      items.push({
+        id: String(i.id),
+        nombre: i.nombre,
+        precio: Number(i.precio),
+        imagen: i.imagen,
+        cantidad: Number(i.cantidad),
+      });
+    }
+
+    guardarCarrito(items);
+    return items;
+  } catch {
+    return getCarrito();
+  }
+}
+
 // agrega un juego al carrito o suma la cantidad si ya estaba
 export function agregarAlCarrito(juego: Juego, cantidad = 1): ItemCarrito[] {
   const carrito = getCarrito();
@@ -352,6 +544,17 @@ export function agregarAlCarrito(juego: Juego, cantidad = 1): ItemCarrito[] {
       imagen: juego.imagen,
       cantidad: cantidad,
     });
+
+    fetch(API_URL + "/carrito", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        nombre: juego.nombre,
+        precio: juego.precio,
+        imagen: juego.imagen,
+        cantidad: cantidad,
+      }),
+    }).catch(() => {});
   }
 
   guardarCarrito(carrito);

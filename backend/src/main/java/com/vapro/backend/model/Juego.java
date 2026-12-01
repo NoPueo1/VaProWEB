@@ -1,0 +1,111 @@
+package com.vapro.backend.model;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
+@Entity
+@Table(name="juegos")
+public class Juego {
+
+    //#region ATRIBUTOS
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+    @Column(nullable = false)
+    private String codigo;
+    @Column(nullable = false)
+    private String nombre;
+    private String descripcion;
+    @Column(nullable = false)
+    private Integer precio;
+    @Column(nullable = false)
+    private Integer stock;
+    private Integer stockCritico;
+    @Column(nullable = false)
+    private String categoria;
+    @Column(nullable = false)
+    private String imagen;
+    private String gameplay;
+    private String etiquetas;
+    private String enlace;
+    //#endregion
+
+    //#region CONSTRUCTORES
+    
+    public Juego() {
+    }
+
+
+    public Juego(String codigo, String nombre, String descripcion, Integer precio, Integer stock, Integer stockCritico, String categoria, String imagen, String gameplay, String etiquetas, String enlace) {
+        this.codigo = codigo;
+        this.nombre = nombre;
+        this.descripcion = descripcion;
+        this.precio = precio;
+        this.stock = stock;
+        this.stockCritico = stockCritico;
+        this.categoria = categoria;
+        this.imagen = imagen;
+        this.gameplay = gameplay;
+        this.etiquetas = etiquetas;
+        this.enlace = enlace;
+    }
+
+    //#endregion
+
+    //#region GETTERS SETTERS
+
+    public Long getId() {return id;}
+
+    public void setId(Long id) {this.id = id;}
+
+    public String getCodigo() {return codigo;}
+
+    public void setCodigo(String codigo) {this.codigo = codigo;}
+
+    public String getNombre() {return nombre;}
+
+    public void setNombre(String nombre) {this.nombre = nombre;}
+
+    public String getDescripcion() {return descripcion;}
+
+    public void setDescripcion(String descripcion) {this.descripcion = descripcion;}
+
+    public Integer getPrecio() {return precio;}
+
+    public void setPrecio(Integer precio) {this.precio = precio;}
+
+    public Integer getStock() {return stock;}
+
+    public void setStock(Integer stock) {this.stock = stock;}
+
+    public Integer getStockCritico() {return stockCritico;}
+
+    public void setStockCritico(Integer stockCritico) {this.stockCritico = stockCritico;}
+
+    public String getCategoria() {return categoria;}
+
+    public void setCategoria(String categoria) {this.categoria = categoria;}
+
+    public String getImagen() {return imagen;}
+
+    public void setImagen(String imagen) {this.imagen = imagen;}
+
+    public String getGameplay() {return gameplay;}
+
+    public void setGameplay(String gameplay) {this.gameplay = gameplay;}
+
+    public String getEtiquetas() {return etiquetas;}
+
+    public void setEtiquetas(String etiquetas) {this.etiquetas = etiquetas;}
+
+    public String getEnlace() {return enlace;}
+
+    public void setEnlace(String enlace) {this.enlace = enlace;}
+
+    //#endregion
+    
+}

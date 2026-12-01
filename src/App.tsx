@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 // Para enrutamiento o navegacion a otras paginas
 import { Routes, Route, useNavigate } from "react-router-dom";
 import Navbar from "./components/Navbar";
@@ -20,7 +20,10 @@ import PaginaNoEncontrada from "./components/PaginaNoEncontrada";
 import {
   cargarDatosIniciales,
   getJuegos,
+  obtenerJuegosApi,
+  obtenerUsuariosApi,
   getCarrito,
+  obtenerCarritoApi,
   agregarAlCarrito,
   eliminarDelCarrito,
   cambiarCantidadCarrito,
@@ -51,8 +54,18 @@ function App() {
   );
   const [mensajeAlerta, setMensajeAlerta] = useState<string | null>(null);
 
+  useEffect(() => {
+    obtenerJuegosApi().then((lista) => setJuegos(lista));
+    obtenerUsuariosApi();
+    obtenerCarritoApi().then((items) => {
+      if (items.length > 0) {
+        setCarrito(items);
+      }
+    });
+  }, []);
+
   const refrescarCatalogo = () => {
-    setJuegos(getJuegos());
+    obtenerJuegosApi().then((lista) => setJuegos(lista));
   };
 
   const agregarJuegoAlCarrito = (juego: Juego, cantidad: number = 1) => {

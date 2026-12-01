@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import type { FormEvent, ChangeEvent } from "react";
 import {
   getJuegos,
-  saveJuego,
-  deleteJuego,
+  obtenerJuegosApi,
+  guardarJuegoApi,
+  eliminarJuegoApi,
   type Juego,
 } from "../../services/storage";
 import { formatoPesos } from "../../services/validations";
@@ -32,8 +33,12 @@ function MantenedorJuegos({ alActualizarCatalogo }: Props) {
   const [imagen, setImagen] = useState("/Assets/logo.png");
   const [imagenUrl, setImagenUrl] = useState("");
 
-  const refrescar = () => {
-    const actualizados = getJuegos();
+  useEffect(() => {
+    obtenerJuegosApi().then((lista) => setJuegos(lista));
+  }, []);
+
+  const refrescar = async () => {
+    const actualizados = await obtenerJuegosApi();
     setJuegos(actualizados);
     alActualizarCatalogo();
   };
@@ -81,7 +86,7 @@ function MantenedorJuegos({ alActualizarCatalogo }: Props) {
     }
   };
 
-  const manejarGuardar = (e: FormEvent) => {
+  const manejarGuardar = async (e: FormEvent) => {
     e.preventDefault();
 
     const codigoTrim = codigo.trim().toUpperCase();
@@ -98,8 +103,8 @@ function MantenedorJuegos({ alActualizarCatalogo }: Props) {
       alert("Debes ingresar el nombre del juego.");
       return;
     }
-    if (isNaN(precioNum) || precioNum < 0) {
-      alert("El precio debe ser un número válido mayor o igual a 0.");
+    if (isNaN(precioNum) || precioNum <= 0) {
+      alert("El precio debe ser un número válido mayor a 0.");
       return;
     }
     if (isNaN(stockNum) || stockNum < 0) {
@@ -110,7 +115,7 @@ function MantenedorJuegos({ alActualizarCatalogo }: Props) {
     const imagenFinal = imagenUrl.trim() || imagen || "/Assets/logo.png";
 
     const juegoAGuardar: Juego = {
-      id: id || "JUEGO-" + (juegos.length + 1),
+      id: id || String(juegos.length + 1),
       codigo: codigoTrim,
       nombre: nombreTrim,
       descripcion: descripcion.trim(),
@@ -124,16 +129,16 @@ function MantenedorJuegos({ alActualizarCatalogo }: Props) {
       enlace: `/Sitio-Juegos/${nombreTrim.replace(/\s+/g, "")}.html`,
     };
 
-    saveJuego(juegoAGuardar);
+    await guardarJuegoApi(juegoAGuardar, esEdicion);
     setModalAbierto(false);
-    refrescar();
+    await refrescar();
     alert("Juego guardado con éxito.");
   };
 
-  const manejarEliminar = (juego: Juego) => {
+  const manejarEliminar = async (juego: Juego) => {
     if (confirm(`¿Seguro que deseas eliminar "${juego.nombre}"?`)) {
-      deleteJuego(juego.id);
-      refrescar();
+      await eliminarJuegoApi(juego.id);
+      await refrescar();
     }
   };
 

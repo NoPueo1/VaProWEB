@@ -6,7 +6,10 @@ import {
   validarCorreo,
   validarPassword,
 } from "../services/validations";
-import { getUsuarios, saveUsuario } from "../services/storage";
+import {
+  obtenerUsuariosApi,
+  guardarUsuarioApi,
+} from "../services/storage";
 import { REGIONES_CHILE } from "../data/chile-data";
 import Boton from "./Boton";
 
@@ -35,7 +38,7 @@ function Registro({ alRegistroExitoso, alIrLogin, alVerTerminos }: Props) {
   const comunasDisponibles =
     REGIONES_CHILE.find((r) => r.id === region)?.comunas || [];
 
-  const manejarSubmit = (e: FormEvent) => {
+  const manejarSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
 
@@ -99,7 +102,7 @@ function Registro({ alRegistroExitoso, alIrLogin, alVerTerminos }: Props) {
       return;
     }
 
-    const usuarios = getUsuarios();
+    const usuarios = await obtenerUsuariosApi();
     if (usuarios.some((u) => u.run.toUpperCase() === runLimpio)) {
       setError("Este RUN ya está registrado en el sistema.");
       return;
@@ -114,19 +117,22 @@ function Registro({ alRegistroExitoso, alIrLogin, alVerTerminos }: Props) {
       return;
     }
 
-    saveUsuario({
-      run: runLimpio,
-      nombre: nombreTrim,
-      apellidos: apellidoTrim,
-      correo: emailTrim,
-      password,
-      fechaNacimiento,
-      telefono,
-      rol: "Cliente",
-      region,
-      comuna,
-      direccion: direccionTrim,
-    });
+    await guardarUsuarioApi(
+      {
+        run: runLimpio,
+        nombre: nombreTrim,
+        apellidos: apellidoTrim,
+        correo: emailTrim,
+        password,
+        fechaNacimiento,
+        telefono,
+        rol: "Cliente",
+        region,
+        comuna,
+        direccion: direccionTrim,
+      },
+      false
+    );
 
     alert("¡Cuenta creada exitosamente! Ahora puedes iniciar sesión.");
     if (alRegistroExitoso) {

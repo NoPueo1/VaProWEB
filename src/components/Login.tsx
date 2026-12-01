@@ -2,7 +2,11 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { validarCorreo, validarPassword } from "../services/validations";
-import { getUsuarios, setCurrentUser, type Usuario } from "../services/storage";
+import {
+  obtenerUsuariosApi,
+  setCurrentUser,
+  type Usuario,
+} from "../services/storage";
 import Boton from "./Boton";
 
 interface Props {
@@ -17,7 +21,7 @@ function Login({ alIniciarSesionExitoso, alIrRegistro }: Props) {
   const [recordarme, setRecordarme] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const manejarSubmit = (e: FormEvent) => {
+  const manejarSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
 
@@ -36,10 +40,15 @@ function Login({ alIniciarSesionExitoso, alIrRegistro }: Props) {
       return;
     }
 
-    const lista = getUsuarios();
+    const lista = await obtenerUsuariosApi();
     const u = lista.find(
       (x) => x.correo.toLowerCase() === emailTrim.toLowerCase()
     );
+
+    if (u && u.password && u.password !== passTrim) {
+      setError("La contraseña ingresada es incorrecta.");
+      return;
+    }
 
     if (u && (u.rol === "Administrador" || u.rol === "Vendedor")) {
       setCurrentUser(u);

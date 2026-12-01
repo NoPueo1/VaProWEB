@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import type { FormEvent } from "react";
 import {
   getUsuarios,
-  saveUsuario,
-  deleteUsuario,
+  obtenerUsuariosApi,
+  guardarUsuarioApi,
+  eliminarUsuarioApi,
   type Usuario,
 } from "../../services/storage";
 import {
@@ -21,6 +22,7 @@ function MantenedorUsuarios() {
   const [esEdicion, setEsEdicion] = useState(false);
 
   // Campos formulario
+  const [idUsuario, setIdUsuario] = useState<number | undefined>(undefined);
   const [run, setRun] = useState("");
   const [rol, setRol] = useState("Cliente");
   const [nombre, setNombre] = useState("");
@@ -31,8 +33,13 @@ function MantenedorUsuarios() {
   const [comuna, setComuna] = useState("");
   const [direccion, setDireccion] = useState("");
 
-  const refrescar = () => {
-    setUsuarios(getUsuarios());
+  useEffect(() => {
+    obtenerUsuariosApi().then((lista) => setUsuarios(lista));
+  }, []);
+
+  const refrescar = async () => {
+    const actualizados = await obtenerUsuariosApi();
+    setUsuarios(actualizados);
   };
 
   const comunasDisponibles =
@@ -40,6 +47,7 @@ function MantenedorUsuarios() {
 
   const abrirModalNuevo = () => {
     setEsEdicion(false);
+    setIdUsuario(undefined);
     setRun("");
     setRol("Cliente");
     setNombre("");
@@ -54,6 +62,7 @@ function MantenedorUsuarios() {
 
   const abrirModalEditar = (u: Usuario) => {
     setEsEdicion(true);
+    setIdUsuario(u.id);
     setRun(u.run);
     setRol(u.rol || "Cliente");
     setNombre(u.nombre);
@@ -66,7 +75,7 @@ function MantenedorUsuarios() {
     setModalAbierto(true);
   };
 
-  const manejarGuardar = (e: FormEvent) => {
+  const manejarGuardar = async (e: FormEvent) => {
     e.preventDefault();
 
     const runLimpio = run.trim().toUpperCase();
@@ -119,31 +128,35 @@ function MantenedorUsuarios() {
       return;
     }
 
-    saveUsuario({
-      run: runLimpio,
-      nombre: nombreTrim,
-      apellidos: apellidosTrim,
-      correo: correoTrim,
-      fechaNacimiento: fecha,
-      rol,
-      region,
-      comuna,
-      direccion: direccionTrim,
-    });
+    await guardarUsuarioApi(
+      {
+        id: idUsuario,
+        run: runLimpio,
+        nombre: nombreTrim,
+        apellidos: apellidosTrim,
+        correo: correoTrim,
+        fechaNacimiento: fecha,
+        rol,
+        region,
+        comuna,
+        direccion: direccionTrim,
+      },
+      esEdicion
+    );
 
     setModalAbierto(false);
-    refrescar();
+    await refrescar();
     alert("Usuario guardado con éxito.");
   };
 
-  const manejarEliminar = (u: Usuario) => {
+  const manejarEliminar = async (u: Usuario) => {
     if (
       confirm(
         `¿Seguro que deseas eliminar al usuario ${u.nombre} ${u.apellidos}?`
       )
     ) {
-      deleteUsuario(u.run);
-      refrescar();
+      await eliminarUsuarioApi(u);
+      await refrescar();
     }
   };
 

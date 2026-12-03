@@ -1,67 +1,79 @@
 package com.vapro.backend.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 
 @Entity
-@Table(name="items_carrito")
+@Table(
+    name = "items_carrito",
+    uniqueConstraints = @UniqueConstraint(columnNames = { "usuario_id", "juego_id" })
+)
 public class ItemCarrito {
 
-    //#region ATRIBUTOS
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    @Column(nullable = false)
-    private String nombre;
-    @Column(nullable = false)
-    private Integer precio;
-    @Column(nullable = false)
-    private String imagen;
+
+    @JsonIgnore
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "usuario_id", nullable = false)
+    private Usuario usuario;
+
+    @ManyToOne(fetch = FetchType.EAGER, optional = false)
+    @JoinColumn(name = "juego_id", nullable = false)
+    private Juego juego;
+
     @Column(nullable = false)
     private Integer cantidad;
-    //#endregion
 
-    //#region CONSTRUCTORES
-    
     public ItemCarrito() {
     }
 
-
-    public ItemCarrito(String nombre, Integer precio, String imagen, Integer cantidad) {
-        this.nombre = nombre;
-        this.precio = precio;
-        this.imagen = imagen;
+    public ItemCarrito(Usuario usuario, Juego juego, Integer cantidad) {
+        this.usuario = usuario;
+        this.juego = juego;
         this.cantidad = cantidad;
     }
 
-    //#endregion
+    public Long getId() {
+        return id;
+    }
 
-    //#region GETTERS SETTERS
+    public void setId(Long id) {
+        this.id = id;
+    }
 
-    public Long getId() {return id;}
+    public Usuario getUsuario() {
+        return usuario;
+    }
 
-    public void setId(Long id) {this.id = id;}
+    public void setUsuario(Usuario usuario) {
+        this.usuario = usuario;
+    }
 
-    public String getNombre() {return nombre;}
+    public Juego getJuego() {
+        return juego;
+    }
 
-    public void setNombre(String nombre) {this.nombre = nombre;}
+    public void setJuego(Juego juego) {
+        this.juego = juego;
+    }
 
-    public Integer getPrecio() {return precio;}
+    public Integer getCantidad() {
+        return cantidad;
+    }
 
-    public void setPrecio(Integer precio) {this.precio = precio;}
-
-    public String getImagen() {return imagen;}
-
-    public void setImagen(String imagen) {this.imagen = imagen;}
-
-    public Integer getCantidad() {return cantidad;}
-
-    public void setCantidad(Integer cantidad) {this.cantidad = cantidad;}
-
-    //#endregion
-    
+    public void setCantidad(Integer cantidad) {
+        this.cantidad = cantidad;
+    }
 }

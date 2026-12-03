@@ -1,4 +1,4 @@
-import type { Juego } from "../services/storage";
+import type { Juego } from "../services/api";
 import { formatoPesos } from "../services/validations";
 import Boton from "./Boton";
 import Insignia from "./Insignia";

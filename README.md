@@ -1,50 +1,34 @@
-# Tienda VaPro - Fullstack (React + Spring Boot)
+# Tienda VaPro - Fullstack (React + Spring Boot + JWT)
 
 Proyecto de tienda digital de videojuegos desarrollado para la asignatura de Desarrollo Fullstack II en Duoc UC.
 
-## Integrantes 
+## Integrantes
 - Vicente Provoste
 - Agustín Vásquez
 
 ---
 
 ## Descripción del Proyecto
-Plataforma web **VaPro** desarrollada con arquitectura Fullstack compuesta por un frontend en **React 19**, **TypeScript** y **Vite**, conectado a una API REST en **Spring Boot (Java 21)** con base de datos **PostgreSQL 15** en **Docker Compose** y documentación de endpoints en **Swagger / OpenAPI**.
+Plataforma web **VaPro** desarrollada con arquitectura Fullstack compuesta por un frontend en **React 19**, **TypeScript** y **Vite**, conectado a una API REST en **Spring Boot 4.1.3 (Java 21)** asegurada con **Spring Security + JWT (JJWT 0.13.0)**, base de datos **PostgreSQL 15** en **Docker Compose** y documentación interactiva en **Swagger / OpenAPI**.
 
 ### Módulos y Funcionalidades
-- **Página Principal (Inicio):** Vitrina interactiva con carrusel de títulos destacados y catálogo con acceso rápido a compra y vista en detalle.
-- **Catálogo de Productos:** Listado completo de videojuegos obtenido desde `/api/juegos` con tarjetas interactivas.
-- **Detalle de Videojuegos:** Ficha técnica con selector dinámico de miniaturas (portada / captura de gameplay), selector de copias (1 a 10) y adición al carrito.
-- **Carrito de Compras:** Gestión de cantidades por producto (`+` / `-`), subtotales en tiempo real, total general, vaciado de carrito y simulación de compra con recibo personalizado.
-- **Autenticación (Login):** Validación de correos institucionales (@duoc.cl, @profesor.duoc.cl, @gmail.com), contraseñas de 4 a 10 caracteres y redirección condicionada por rol.
-- **Registro de Usuarios (Sign-up):** Validación de RUN chileno con algoritmo de dígito verificador (módulo 11), selectores dinámicos en cascada de regiones y comunas de Chile, términos y condiciones.
+- **Página Principal (Inicio) y Catálogo:** Vitrina interactiva y catálogo completo obtenidos en tiempo real desde `/api/juegos` en PostgreSQL, con filtro por categoría y vista en detalle.
+- **Detalle de Videojuegos:** Ficha técnica con selector de miniaturas (portada / captura de gameplay), selector de copias y adición al carrito en PostgreSQL.
+- **Carrito de Compras Persistente (`/api/carrito`):** Asociado al usuario autenticado mediante JWT, con actualización de cantidades, eliminación, vaciado y checkout con descuento de stock en PostgreSQL.
+- **Autenticación y Registro con JWT (`/api/auth/login` y `/api/auth/register`):** Contraseñas cifradas con **BCrypt**, emisión de tokens JWT firmados (HMAC-SHA) y control de acceso por roles (`ROLE_ADMIN`, `ROLE_VENDEDOR`, `ROLE_CLIENTE`) almacenados en tablas `roles` y `usuario_roles`.
 - **Panel de Administración (Admin):**
-  - **Mantenedor de Juegos:** CRUD completo conectado a `/api/juegos` con búsqueda en tiempo real, alerta visual de stock crítico, carga y vista previa de carátula.
-  - **Mantenedor de Usuarios:** CRUD de cuentas conectado a `/api/usuarios` con asignación de roles (Administrador, Vendedor, Cliente), validación de RUN y comuna.
-  - **Control de Acceso:** Restricción por rol (el rol Vendedor solo tiene acceso a la gestión de productos).
-- **Blog de Noticias:** Publicaciones y artículos detallados de novedades del gaming.
-- **Sobre Nosotros:** Historia institucional, misión, visión y equipo de desarrollo.
-- **Contacto y Soporte:** Información de atención y formulario con confirmación.
-
----
-
-## Ramas del Repositorio
-- `main`: Versión principal Fullstack (Frontend React + Backend Spring Boot) lista para entrega.
-- `Backend`: Rama de desarrollo e integración del Backend Spring Boot con PostgreSQL, Docker Compose y Swagger.
-- `React`: Rama con la migración a componentes en React 19 + TypeScript + Vite.
-- `Javascript`: Rama con la versión original desarrollada en HTML5, CSS3 y Vanilla JavaScript.
+  - **Mantenedor de Juegos:** CRUD completo conectado a `/api/juegos` (protegido para `ROLE_ADMIN` y `ROLE_VENDEDOR`).
+  - **Mantenedor de Usuarios:** CRUD de cuentas conectado a `/api/usuarios` (protegido exclusivamente para `ROLE_ADMIN`) con validación de RUN chileno, correos institucionales, roles y comunas.
+- **Blog, Sobre Nosotros y Contacto:** Secciones informativas y formulario de contacto.
 
 ---
 
 ## Tecnologías Utilizadas
-- **React 19**
-- **React Router (react-router-dom)**
-- **TypeScript**
-- **Vite**
-- **Bootstrap 5**
-- **Java 21 & Spring Boot**
+- **React 19**, **React Router (`react-router-dom`)**, **TypeScript**, **Vite**, **Bootstrap 5**
+- **Java 21 & Spring Boot 4.1.3**
+- **Spring Security 7 + JJWT 0.13.0 + BCrypt**
 - **Spring Data JPA & PostgreSQL 15 (Docker Compose)**
-- **SpringDoc OpenAPI (Swagger UI)**
+- **SpringDoc OpenAPI (Swagger UI con Authorize Bearer JWT)**
 
 ---
 
@@ -54,13 +38,15 @@ Plataforma web **VaPro** desarrollada con arquitectura Fullstack compuesta por u
 1. **Levantar contenedor PostgreSQL en Docker (puerto `5433:5432`):**
    ```powershell
    cd backend
+   docker compose down -v
    docker compose up -d
    ```
+   *(El `down -v` inicial asegura aplicar el esquema actualizado de `backup.sql` con `roles`, `usuarios` y `usuario_roles` en un volumen limpio.)*
 2. **Iniciar servidor Spring Boot (puerto `4040`):**
    ```powershell
    .\mvnw.cmd spring-boot:run
    ```
-3. **Abrir Swagger UI:**
+3. **Abrir Swagger UI (con botón Authorize Bearer JWT):**
    `http://localhost:4040/swagger-ui/index.html`
 
 ### 2. Frontend React (puerto `5173`)
@@ -74,14 +60,14 @@ Plataforma web **VaPro** desarrollada con arquitectura Fullstack compuesta por u
    ```
 3. **Compilar y validar código:**
    ```bash
-   npm run build
    npm run lint
+   npm run build
    ```
 
 ---
 
-## Credenciales de Prueba
-- **Administrador:** `admin@duoc.cl` | Contraseña: `1234`
-- **Vendedor:** `carlos.vargas@profesor.duoc.cl` | Contraseña: `1234`
-- **Cliente:** `matias.perez@gmail.com` | Contraseña: `1234`
+## Credenciales Iniciales en PostgreSQL (Contraseña cifrada con BCrypt)
+- **Administrador (`ROLE_ADMIN`):** `admin@duoc.cl` | Contraseña: `1234`
+- **Vendedor (`ROLE_VENDEDOR`):** `carlos.vargas@profesor.duoc.cl` | Contraseña: `1234`
+- **Cliente (`ROLE_CLIENTE`):** `matias.perez@gmail.com` | Contraseña: `1234`
 - **RUN chileno de prueba:** `19011022K`

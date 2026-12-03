@@ -1,15 +1,22 @@
 import Carrusel from "./Carrusel";
 import Catalogo from "./Catalogo";
-import type { Juego } from "../services/storage";
+import type { Juego } from "../services/api";
 
 interface Props {
   juegos: Juego[];
   juegosDestacados: Juego[];
+  cargando?: boolean;
   alComprar: (juego: Juego) => void;
   alSeleccionar: (juego: Juego) => void;
 }
 
-function Inicio({ juegos, juegosDestacados, alComprar, alSeleccionar }: Props) {
+function Inicio({
+  juegos,
+  juegosDestacados,
+  cargando,
+  alComprar,
+  alSeleccionar,
+}: Props) {
   return (
     <>
       <Carrusel
@@ -18,6 +25,7 @@ function Inicio({ juegos, juegosDestacados, alComprar, alSeleccionar }: Props) {
       />
       <Catalogo
         juegos={juegos}
+        cargando={cargando}
         alComprar={alComprar}
         alSeleccionar={alSeleccionar}
       />

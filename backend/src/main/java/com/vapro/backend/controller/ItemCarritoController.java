@@ -2,8 +2,8 @@ package com.vapro.backend.controller;
 
 import java.util.List;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -13,84 +13,66 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.vapro.backend.model.ItemCarrito;
+import com.vapro.backend.dto.CarritoItemRequest;
+import com.vapro.backend.dto.CarritoItemResponse;
 import com.vapro.backend.service.ItemCarritoService;
 
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 @RestController
 @RequestMapping("/api/carrito")
-@CrossOrigin(origins = "http://localhost:5173") // Permite peticiones desde React (vite)
-@Tag(name="Carrito", description = "Operaciones de los items del carrito de compras de la tienda \"VaPro\"")
+@Tag(name = "Carrito", description = "Gestión persistente del carrito del usuario autenticado")
 public class ItemCarritoController {
-    
-    @Autowired
-    private ItemCarritoService itemCarritoService;
 
-    // Endpoint tipo GET
+    private final ItemCarritoService itemCarritoService;
+
+    public ItemCarritoController(ItemCarritoService itemCarritoService) {
+        this.itemCarritoService = itemCarritoService;
+    }
+
     @GetMapping
-    @Operation(
-        summary = "Listar todos los items del carrito",
-        description = "Obtiene todos los items del carrito almacenados en la BD"
-    )
-    @ApiResponse(responseCode = "200", description = "Listado obtenido correctamente")
-    public List<ItemCarrito> listarItemsCarrito(){
-        return itemCarritoService.obtenerTodos();
+    @Operation(summary = "Obtener carrito del usuario actual", description = "Devuelve los items del carrito almacenados en PostgreSQL para el usuario autenticado.")
+    public List<CarritoItemResponse> listarItemsCarrito(Authentication authentication) {
+        return itemCarritoService.obtenerPorCorreo(authentication.getName());
     }
 
-    // Endpoint tipo GET (id mediante)
-    @GetMapping("/{id}")
-    @Operation(
-        summary = "Obtener item del carrito por ID",
-        description = "Busca y devuelve un item especifico del carrito segun su identificador numerico"
-    )
-    @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "Item encontrado"),
-        @ApiResponse(responseCode = "404", description = "Item no encontrado")
-    })
-    public ItemCarrito obtenerPorId(@PathVariable Long id){
-        return itemCarritoService.obtenerPorId(id);
-    }
-
-    // Endpoint tipo POST
     @PostMapping
-    @Operation(
-        summary = "Crea un nuevo item en el carrito",
-        description = "Registra un nuevo item del carrito en la BD"
-    )
-    @ApiResponse(responseCode = "200", description = "Item creado")
-    public ItemCarrito crearItemCarrito(@RequestBody ItemCarrito item){
-        return itemCarritoService.guardar(item);
+    @Operation(summary = "Agregar juego al carrito", description = "Agrega un juego o incrementa su cantidad en el carrito del usuario.")
+    public List<CarritoItemResponse> agregarItem(
+            Authentication authentication,
+            @RequestBody CarritoItemRequest request
+    ) {
+        return itemCarritoService.agregarItem(authentication.getName(), request);
     }
 
-    // Endpoint tipo PUT
     @PutMapping("/{id}")
-    @Operation(
-        summary = "Actualiza un item del carrito por su ID",
-        description = "Busca y actualiza un item especifico del carrito segun su identificador numerico"
-    )
-    @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "Item modificado"),
-        @ApiResponse(responseCode = "404", description = "Item no encontrado")
-    })
-    public ItemCarrito actualizarItemCarrito(@PathVariable Long id,@RequestBody ItemCarrito nuevosDatos){
-        return itemCarritoService.actualizar(id, nuevosDatos);
+    @Operation(summary = "Actualizar cantidad de un item", description = "Modifica la cantidad de un item del carrito (si es <= 0 lo elimina).")
+    public List<CarritoItemResponse> actualizarCantidad(
+            Authentication authentication,
+            @PathVariable Long id,
+            @RequestBody CarritoItemRequest request
+    ) {
+        return itemCarritoService.actualizarCantidad(authentication.getName(), id, request.cantidad());
     }
 
-    // Endpoint tipo DELETE
     @DeleteMapping("/{id}")
-    @Operation(
-        summary = "Elimina un item del carrito por su ID",
-        description = "Busca y elimina un item especifico del carrito segun su identificador numerico"
-    )
-    @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "Item eliminado"),
-        @ApiResponse(responseCode = "404", description = "Item no eliminado")
-    })
-    public void eliminarItemCarrito(@PathVariable Long id){
-        itemCarritoService.eliminar(id);
+    @Operation(summary = "Eliminar un item del carrito", description = "Elimina un item específico del carrito del usuario.")
+    public List<CarritoItemResponse> eliminarItem(Authentication authentication, @PathVariable Long id) {
+        return itemCarritoService.eliminarItem(authentication.getName(), id);
+    }
+
+    @DeleteMapping
+    @Operation(summary = "Vaciar carrito", description = "Elimina todos los items del carrito del usuario autenticado.")
+    public ResponseEntity<Void> vaciarCarrito(Authentication authentication) {
+        itemCarritoService.vaciarCarrito(authentication.getName());
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/checkout")
+    @Operation(summary = "Finalizar compra", description = "Descuenta el stock de los juegos comprados y vacía el carrito del usuario.")
+    public ResponseEntity<Void> finalizarCompra(Authentication authentication) {
+        itemCarritoService.finalizarCompra(authentication.getName());
+        return ResponseEntity.ok().build();
     }
 }

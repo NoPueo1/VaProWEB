@@ -1,21 +1,21 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import type { Usuario } from "../../services/storage";
+import {
+  esAdmin,
+  tieneAccesoPanel,
+  type Usuario,
+} from "../../services/api";
 import MantenedorJuegos from "./MantenedorJuegos";
 import MantenedorUsuarios from "./MantenedorUsuarios";
 
 interface Props {
   usuarioActual: Usuario | null;
-  alVolverTienda?: () => void;
-  alIrLogin?: () => void;
   alCerrarSesion: () => void;
   alActualizarCatalogo: () => void;
 }
 
 function AdminPanel({
   usuarioActual,
-  alVolverTienda,
-  alIrLogin,
   alCerrarSesion,
   alActualizarCatalogo,
 }: Props) {
@@ -24,45 +24,25 @@ function AdminPanel({
     "inicio" | "juegos" | "usuarios"
   >("inicio");
 
-  useEffect(() => {
-    if (
-      !usuarioActual ||
-      (usuarioActual.rol !== "Administrador" &&
-        usuarioActual.rol !== "Vendedor")
-    ) {
-      alert("Debes iniciar sesión como Administrador o Vendedor.");
-      if (alIrLogin) {
-        alIrLogin();
-      } else {
-        navigate("/login");
-      }
-    }
-  }, [usuarioActual, alIrLogin, navigate]);
+  const autorizado = tieneAccesoPanel(usuarioActual);
+  const puedeGestionarUsuarios = esAdmin(usuarioActual);
 
-  if (
-    !usuarioActual ||
-    (usuarioActual.rol !== "Administrador" && usuarioActual.rol !== "Vendedor")
-  ) {
+  useEffect(() => {
+    if (!autorizado) {
+      navigate("/login");
+    }
+  }, [autorizado, navigate]);
+
+  if (!autorizado) {
     return null;
   }
 
-  const esVendedor = usuarioActual.rol === "Vendedor";
-
   const cambiarSeccion = (sec: "inicio" | "juegos" | "usuarios") => {
-    if (sec === "usuarios" && esVendedor) {
-      alert("Acceso denegado. Los vendedores solo pueden gestionar productos.");
+    if (sec === "usuarios" && !puedeGestionarUsuarios) {
       setSeccionAdmin("juegos");
       return;
     }
     setSeccionAdmin(sec);
-  };
-
-  const manejarVolverTienda = () => {
-    if (alVolverTienda) {
-      alVolverTienda();
-    } else {
-      navigate("/");
-    }
   };
 
   return (
@@ -73,7 +53,7 @@ function AdminPanel({
           <button
             type="button"
             className="btn btn-outline-light me-2 btn-sm"
-            onClick={manejarVolverTienda}
+            onClick={() => navigate("/")}
           >
             Volver a la Tienda
           </button>
@@ -112,7 +92,7 @@ function AdminPanel({
               >
                 Mantenedor Juegos
               </button>
-              {!esVendedor && (
+              {puedeGestionarUsuarios && (
                 <button
                   type="button"
                   className={`list-group-item list-group-item-action ${
@@ -126,7 +106,7 @@ function AdminPanel({
               <button
                 type="button"
                 className="list-group-item list-group-item-action"
-                onClick={manejarVolverTienda}
+                onClick={() => navigate("/")}
               >
                 Volver a la Tienda
               </button>
@@ -144,7 +124,7 @@ function AdminPanel({
                 <p className="lead text-white-50 mb-0">
                   Bienvenido al sistema de administración de Vapro. Desde aquí
                   puedes gestionar el catálogo de juegos y los usuarios
-                  registrados en la plataforma.
+                  registrados en PostgreSQL.
                 </p>
               </div>
 
@@ -171,7 +151,7 @@ function AdminPanel({
                   </div>
                 </div>
 
-                {!esVendedor && (
+                {puedeGestionarUsuarios && (
                   <div className="col-12 col-md-6">
                     <div className="card h-100 card-admin p-4 rounded-3">
                       <h4 className="fw-bold text-white mb-2">
@@ -179,7 +159,7 @@ function AdminPanel({
                       </h4>
                       <p className="text-white-50 mb-4">
                         Administra las cuentas de usuario con validación de RUN
-                        chileno, correos institucionales y comunas.
+                        chileno, correos institucionales, roles y comunas.
                       </p>
                       <div className="mt-auto">
                         <button
@@ -198,12 +178,10 @@ function AdminPanel({
           )}
 
           {seccionAdmin === "juegos" && (
-            <MantenedorJuegos
-              alActualizarCatalogo={alActualizarCatalogo}
-            />
+            <MantenedorJuegos alActualizarCatalogo={alActualizarCatalogo} />
           )}
 
-          {seccionAdmin === "usuarios" && !esVendedor && (
+          {seccionAdmin === "usuarios" && puedeGestionarUsuarios && (
             <MantenedorUsuarios />
           )}
         </div>

@@ -6,20 +6,11 @@ import {
   validarCorreo,
   validarPassword,
 } from "../services/validations";
-import {
-  obtenerUsuariosApi,
-  guardarUsuarioApi,
-} from "../services/storage";
+import { registrarApi } from "../services/api";
 import { REGIONES_CHILE } from "../data/chile-data";
 import Boton from "./Boton";
 
-interface Props {
-  alRegistroExitoso?: () => void;
-  alIrLogin?: () => void;
-  alVerTerminos?: () => void;
-}
-
-function Registro({ alRegistroExitoso, alIrLogin, alVerTerminos }: Props) {
+function Registro() {
   const navigate = useNavigate();
   const [run, setRun] = useState("");
   const [email, setEmail] = useState("");
@@ -33,6 +24,7 @@ function Registro({ alRegistroExitoso, alIrLogin, alVerTerminos }: Props) {
   const [comuna, setComuna] = useState("");
   const [direccion, setDireccion] = useState("");
   const [terminos, setTerminos] = useState(false);
+  const [cargando, setCargando] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const comunasDisponibles =
@@ -102,23 +94,9 @@ function Registro({ alRegistroExitoso, alIrLogin, alVerTerminos }: Props) {
       return;
     }
 
-    const usuarios = await obtenerUsuariosApi();
-    if (usuarios.some((u) => u.run.toUpperCase() === runLimpio)) {
-      setError("Este RUN ya está registrado en el sistema.");
-      return;
-    }
-
-    if (
-      usuarios.some(
-        (u) => u.correo.toLowerCase() === emailTrim.toLowerCase()
-      )
-    ) {
-      setError("Ya existe una cuenta con este correo institucional.");
-      return;
-    }
-
-    await guardarUsuarioApi(
-      {
+    setCargando(true);
+    try {
+      await registrarApi({
         run: runLimpio,
         nombre: nombreTrim,
         apellidos: apellidoTrim,
@@ -126,19 +104,25 @@ function Registro({ alRegistroExitoso, alIrLogin, alVerTerminos }: Props) {
         password,
         fechaNacimiento,
         telefono,
-        rol: "Cliente",
         region,
         comuna,
         direccion: direccionTrim,
-      },
-      false
-    );
+      });
 
-    alert("¡Cuenta creada exitosamente! Ahora puedes iniciar sesión.");
-    if (alRegistroExitoso) {
-      alRegistroExitoso();
-    } else {
-      navigate("/login");
+      navigate("/login", {
+        state: {
+          mensajeExito:
+            "¡Cuenta creada exitosamente! Ahora puedes iniciar sesión.",
+        },
+      });
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "No se pudo completar el registro."
+      );
+    } finally {
+      setCargando(false);
     }
   };
 
@@ -381,23 +365,13 @@ function Registro({ alRegistroExitoso, alIrLogin, alVerTerminos }: Props) {
               />
               <label className="form-check-label text-light" htmlFor="terms">
                 Acepto los{" "}
-                {alVerTerminos ? (
-                  <button
-                    type="button"
-                    className="btn btn-link text-primary text-decoration-none p-0 border-0 align-baseline"
-                    onClick={alVerTerminos}
-                  >
-                    Términos y Condiciones
-                  </button>
-                ) : (
-                  <Link
-                    to="/terminos"
-                    target="_blank"
-                    className="text-primary text-decoration-none"
-                  >
-                    Términos y Condiciones
-                  </Link>
-                )}
+                <Link
+                  to="/terminos"
+                  target="_blank"
+                  className="text-primary text-decoration-none"
+                >
+                  Términos y Condiciones
+                </Link>
               </label>
             </div>
 
@@ -405,27 +379,17 @@ function Registro({ alRegistroExitoso, alIrLogin, alVerTerminos }: Props) {
               tipo="submit"
               clase="btn btn-morado w-100 fw-bold mb-3 py-2"
             >
-              Registrarse
+              {cargando ? "Creando cuenta..." : "Registrarse"}
             </Boton>
 
             <div className="text-center text-light">
               ¿Ya tienes una cuenta?{" "}
-              {alIrLogin ? (
-                <button
-                  type="button"
-                  className="btn btn-link text-primary text-decoration-none fw-bold p-0 border-0 align-baseline"
-                  onClick={alIrLogin}
-                >
-                  Inicia sesión aquí
-                </button>
-              ) : (
-                <Link
-                  to="/login"
-                  className="text-primary text-decoration-none fw-bold"
-                >
-                  Inicia sesión aquí
-                </Link>
-              )}
+              <Link
+                to="/login"
+                className="text-primary text-decoration-none fw-bold"
+              >
+                Inicia sesión aquí
+              </Link>
             </div>
           </form>
         </div>

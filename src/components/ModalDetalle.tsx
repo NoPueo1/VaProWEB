@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { Juego } from "../services/storage";
+import type { Juego } from "../services/api";
 import { formatoPesos } from "../services/validations";
 import Boton from "./Boton";
 import Insignia from "./Insignia";
@@ -20,7 +20,9 @@ function ModalDetalle({ juego, alCerrar, alComprar, alIrCarrito }: Props) {
 
   if (!juego) return null;
 
-  const miniaturas = [juego.imagen, juego.gameplay].filter(Boolean);
+  const miniaturas = [juego.imagen, juego.gameplay].filter(
+    (src, idx, arr) => Boolean(src) && arr.indexOf(src) === idx
+  );
 
   const manejarAgregar = () => {
     alComprar(juego, cantidad);
@@ -49,7 +51,6 @@ function ModalDetalle({ juego, alCerrar, alComprar, alIrCarrito }: Props) {
           </div>
           <div className="modal-body p-4">
             <div className="row g-4 mb-4">
-              {/* Galeria de capturas */}
               <div className="col-lg-7">
                 <div className="card card-admin p-2 shadow-lg mb-3">
                   <img
@@ -82,7 +83,6 @@ function ModalDetalle({ juego, alCerrar, alComprar, alIrCarrito }: Props) {
                 </small>
               </div>
 
-              {/* Informacion de compra */}
               <div className="col-lg-5">
                 <div className="card card-admin p-4 rounded-3 h-100 d-flex flex-column">
                   <div className="mb-2">
@@ -100,7 +100,7 @@ function ModalDetalle({ juego, alCerrar, alComprar, alIrCarrito }: Props) {
 
                   <ul className="list-unstyled text-white-50 small mb-3 pb-3 border-bottom border-secondary border-opacity-25">
                     <li>
-                      <strong>Código:</strong> {juego.codigo || juego.id}
+                      <strong>Código:</strong> {juego.codigo}
                     </li>
                     <li>
                       <strong>Categoría:</strong> {juego.categoria}
@@ -140,11 +140,17 @@ function ModalDetalle({ juego, alCerrar, alComprar, alIrCarrito }: Props) {
                         className="form-control text-center fw-bold bg-dark text-white border-secondary"
                         value={cantidad}
                         min={1}
-                        max={10}
+                        max={Math.max(1, Math.min(10, juego.stock))}
                         style={{ width: "80px" }}
                         onChange={(e) =>
                           setCantidad(
-                            Math.max(1, Math.min(10, Number(e.target.value) || 1))
+                            Math.max(
+                              1,
+                              Math.min(
+                                Math.max(1, Math.min(10, juego.stock)),
+                                Number(e.target.value) || 1
+                              )
+                            )
                           )
                         }
                       />
@@ -155,7 +161,7 @@ function ModalDetalle({ juego, alCerrar, alComprar, alIrCarrito }: Props) {
                       clase="btn btn-morado w-100 fw-bold py-2"
                       alHacerClick={manejarAgregar}
                     >
-                      Añadir al carrito
+                      {juego.stock > 0 ? "Añadir al carrito" : "Sin stock"}
                     </Boton>
 
                     {agregado && (
@@ -180,7 +186,6 @@ function ModalDetalle({ juego, alCerrar, alComprar, alIrCarrito }: Props) {
               </div>
             </div>
 
-            {/* Ficha tecnica */}
             <div className="card card-admin p-4 shadow-sm">
               <h5 className="fw-bold text-white mb-2 border-bottom border-secondary pb-2">
                 Acerca del Juego

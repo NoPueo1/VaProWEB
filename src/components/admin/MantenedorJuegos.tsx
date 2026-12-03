@@ -1,12 +1,11 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import type { FormEvent, ChangeEvent } from "react";
 import {
-  getJuegos,
   obtenerJuegosApi,
   guardarJuegoApi,
   eliminarJuegoApi,
   type Juego,
-} from "../../services/storage";
+} from "../../services/api";
 import { formatoPesos } from "../../services/validations";
 import Insignia from "../Insignia";
 
@@ -15,14 +14,16 @@ interface Props {
 }
 
 function MantenedorJuegos({ alActualizarCatalogo }: Props) {
-  const [juegos, setJuegos] = useState<Juego[]>(() => getJuegos());
+  const [juegos, setJuegos] = useState<Juego[]>([]);
+  const [cargando, setCargando] = useState(true);
+  const [errorLista, setErrorLista] = useState<string | null>(null);
   const [busqueda, setBusqueda] = useState("");
 
   const [modalAbierto, setModalAbierto] = useState(false);
   const [esEdicion, setEsEdicion] = useState(false);
+  const [errorModal, setErrorModal] = useState<string | null>(null);
 
-  // Campos formulario
-  const [id, setId] = useState("");
+  const [id, setId] = useState<number | undefined>(undefined);
   const [codigo, setCodigo] = useState("");
   const [nombre, setNombre] = useState("");
   const [categoria, setCategoria] = useState("Acción");
@@ -33,19 +34,53 @@ function MantenedorJuegos({ alActualizarCatalogo }: Props) {
   const [imagen, setImagen] = useState("/Assets/logo.png");
   const [imagenUrl, setImagenUrl] = useState("");
 
+  const cargarJuegos = useCallback(async () => {
+    try {
+      const lista = await obtenerJuegosApi();
+      setJuegos(lista);
+      setErrorLista(null);
+    } catch (err) {
+      setErrorLista(
+        err instanceof Error ? err.message : "Error al cargar los juegos."
+      );
+    } finally {
+      setCargando(false);
+    }
+  }, []);
+
   useEffect(() => {
-    obtenerJuegosApi().then((lista) => setJuegos(lista));
+    let activo = true;
+    obtenerJuegosApi()
+      .then((lista) => {
+        if (activo) {
+          setJuegos(lista);
+          setErrorLista(null);
+        }
+      })
+      .catch((err) => {
+        if (activo) {
+          setErrorLista(
+            err instanceof Error ? err.message : "Error al cargar los juegos."
+          );
+        }
+      })
+      .finally(() => {
+        if (activo) setCargando(false);
+      });
+    return () => {
+      activo = false;
+    };
   }, []);
 
   const refrescar = async () => {
-    const actualizados = await obtenerJuegosApi();
-    setJuegos(actualizados);
+    await cargarJuegos();
     alActualizarCatalogo();
   };
 
   const abrirModalNuevo = () => {
     setEsEdicion(false);
-    setId("");
+    setErrorModal(null);
+    setId(undefined);
     setCodigo("");
     setNombre("");
     setCategoria("Acción");
@@ -60,14 +95,15 @@ function MantenedorJuegos({ alActualizarCatalogo }: Props) {
 
   const abrirModalEditar = (juego: Juego) => {
     setEsEdicion(true);
+    setErrorModal(null);
     setId(juego.id);
-    setCodigo(juego.codigo || juego.id);
+    setCodigo(juego.codigo);
     setNombre(juego.nombre);
     setCategoria(juego.categoria || "Acción");
     setDescripcion(juego.descripcion || "");
     setPrecio(juego.precio);
-    setStock(juego.stock !== undefined ? juego.stock : 10);
-    setStockCritico(juego.stockCritico !== undefined ? juego.stockCritico : 0);
+    setStock(juego.stock);
+    setStockCritico(juego.stockCritico);
     setImagen(juego.imagen || "/Assets/logo.png");
     setImagenUrl(juego.imagen || "");
     setModalAbierto(true);
@@ -80,6 +116,7 @@ function MantenedorJuegos({ alActualizarCatalogo }: Props) {
       reader.onload = (event) => {
         if (event.target?.result) {
           setImagen(event.target.result as string);
+          setImagenUrl("");
         }
       };
       reader.readAsDataURL(file);
@@ -88,6 +125,7 @@ function MantenedorJuegos({ alActualizarCatalogo }: Props) {
 
   const manejarGuardar = async (e: FormEvent) => {
     e.preventDefault();
+    setErrorModal(null);
 
     const codigoTrim = codigo.trim().toUpperCase();
     const nombreTrim = nombre.trim();
@@ -96,49 +134,60 @@ function MantenedorJuegos({ alActualizarCatalogo }: Props) {
     const stockCriticoNum = Number(stockCritico) || 0;
 
     if (!codigoTrim) {
-      alert("Debes ingresar el código del juego.");
+      setErrorModal("Debes ingresar el código del juego.");
       return;
     }
     if (!nombreTrim) {
-      alert("Debes ingresar el nombre del juego.");
+      setErrorModal("Debes ingresar el nombre del juego.");
       return;
     }
     if (isNaN(precioNum) || precioNum <= 0) {
-      alert("El precio debe ser un número válido mayor a 0.");
+      setErrorModal("El precio debe ser un número válido mayor a 0.");
       return;
     }
     if (isNaN(stockNum) || stockNum < 0) {
-      alert("El stock debe ser un número mayor o igual a 0.");
+      setErrorModal("El stock debe ser un número mayor o igual a 0.");
       return;
     }
 
     const imagenFinal = imagenUrl.trim() || imagen || "/Assets/logo.png";
 
-    const juegoAGuardar: Juego = {
-      id: id || String(juegos.length + 1),
-      codigo: codigoTrim,
-      nombre: nombreTrim,
-      descripcion: descripcion.trim(),
-      precio: precioNum,
-      stock: stockNum,
-      stockCritico: stockCriticoNum,
-      categoria: categoria || "Acción",
-      imagen: imagenFinal,
-      gameplay: imagenFinal,
-      etiquetas: [categoria || "Acción"],
-      enlace: `/Sitio-Juegos/${nombreTrim.replace(/\s+/g, "")}.html`,
-    };
-
-    await guardarJuegoApi(juegoAGuardar, esEdicion);
-    setModalAbierto(false);
-    await refrescar();
-    alert("Juego guardado con éxito.");
+    try {
+      await guardarJuegoApi(
+        {
+          id,
+          codigo: codigoTrim,
+          nombre: nombreTrim,
+          descripcion: descripcion.trim(),
+          precio: precioNum,
+          stock: stockNum,
+          stockCritico: stockCriticoNum,
+          categoria: categoria || "Acción",
+          imagen: imagenFinal,
+          gameplay: imagenFinal,
+          etiquetas: [categoria || "Acción"],
+        },
+        esEdicion
+      );
+      setModalAbierto(false);
+      await refrescar();
+    } catch (err) {
+      setErrorModal(
+        err instanceof Error ? err.message : "No se pudo guardar el juego."
+      );
+    }
   };
 
   const manejarEliminar = async (juego: Juego) => {
     if (confirm(`¿Seguro que deseas eliminar "${juego.nombre}"?`)) {
-      await eliminarJuegoApi(juego.id);
-      await refrescar();
+      try {
+        await eliminarJuegoApi(juego.id);
+        await refrescar();
+      } catch (err) {
+        setErrorLista(
+          err instanceof Error ? err.message : "No se pudo eliminar el juego."
+        );
+      }
     }
   };
 
@@ -146,7 +195,7 @@ function MantenedorJuegos({ alActualizarCatalogo }: Props) {
   const juegosFiltrados = juegos.filter(
     (j) =>
       j.nombre.toLowerCase().includes(textoBusqueda) ||
-      (j.codigo && j.codigo.toLowerCase().includes(textoBusqueda))
+      j.codigo.toLowerCase().includes(textoBusqueda)
   );
 
   return (
@@ -155,7 +204,7 @@ function MantenedorJuegos({ alActualizarCatalogo }: Props) {
         <div>
           <h3 className="fw-bold mb-0 text-white">Catálogo de Juegos</h3>
           <small className="text-white-50">
-            {juegos.length} registrados
+            {juegos.length} registrados en PostgreSQL
           </small>
         </div>
         <div>
@@ -168,6 +217,12 @@ function MantenedorJuegos({ alActualizarCatalogo }: Props) {
           </button>
         </div>
       </div>
+
+      {errorLista && (
+        <div className="alert alert-danger py-2 small" role="alert">
+          {errorLista}
+        </div>
+      )}
 
       <div className="card card-admin mb-3 shadow-sm">
         <div className="card-body py-2 px-3">
@@ -203,7 +258,16 @@ function MantenedorJuegos({ alActualizarCatalogo }: Props) {
                 </tr>
               </thead>
               <tbody>
-                {juegosFiltrados.length === 0 ? (
+                {cargando ? (
+                  <tr>
+                    <td
+                      colSpan={7}
+                      className="text-center text-white-50 py-4"
+                    >
+                      Cargando juegos...
+                    </td>
+                  </tr>
+                ) : juegosFiltrados.length === 0 ? (
                   <tr>
                     <td
                       colSpan={7}
@@ -214,9 +278,7 @@ function MantenedorJuegos({ alActualizarCatalogo }: Props) {
                   </tr>
                 ) : (
                   juegosFiltrados.map((j) => {
-                    const esCritico =
-                      j.stockCritico !== undefined &&
-                      j.stock <= j.stockCritico;
+                    const esCritico = j.stock <= j.stockCritico;
                     return (
                       <tr key={j.id}>
                         <td style={{ width: "60px" }}>
@@ -232,7 +294,7 @@ function MantenedorJuegos({ alActualizarCatalogo }: Props) {
                         </td>
                         <td>
                           <code className="text-warning bg-black bg-opacity-50 px-2 py-1 rounded">
-                            {j.codigo || j.id}
+                            {j.codigo}
                           </code>
                         </td>
                         <td>
@@ -240,7 +302,7 @@ function MantenedorJuegos({ alActualizarCatalogo }: Props) {
                         </td>
                         <td>
                           <Insignia clase="badge bg-secondary">
-                            {j.categoria || "General"}
+                            {j.categoria}
                           </Insignia>
                         </td>
                         <td>
@@ -267,7 +329,7 @@ function MantenedorJuegos({ alActualizarCatalogo }: Props) {
                           <button
                             type="button"
                             className="btn btn-sm btn-outline-danger"
-                            onClick={() => manejarEliminar(j)}
+                            onClick={() => void manejarEliminar(j)}
                           >
                             Eliminar
                           </button>
@@ -301,8 +363,14 @@ function MantenedorJuegos({ alActualizarCatalogo }: Props) {
                 />
               </div>
 
-              <form onSubmit={manejarGuardar}>
+              <form onSubmit={(e) => void manejarGuardar(e)}>
                 <div className="modal-body p-4">
+                  {errorModal && (
+                    <div className="alert alert-danger py-2 small" role="alert">
+                      {errorModal}
+                    </div>
+                  )}
+
                   <div className="row g-3">
                     <div className="col-12 col-md-6">
                       <label className="form-label text-light fw-bold">
@@ -364,7 +432,7 @@ function MantenedorJuegos({ alActualizarCatalogo }: Props) {
                         type="number"
                         className="form-control bg-dark text-white border-secondary"
                         placeholder="19990"
-                        min="0"
+                        min="1"
                         value={precio}
                         onChange={(e) => setPrecio(e.target.value)}
                         required

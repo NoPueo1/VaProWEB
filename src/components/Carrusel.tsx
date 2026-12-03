@@ -1,4 +1,4 @@
-import type { Juego } from "../data/juegos";
+import type { Juego } from "../services/api";
 
 interface Props {
   juegosDestacados: Juego[];

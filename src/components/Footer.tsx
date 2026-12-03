@@ -1,12 +1,13 @@
 import { Link } from "react-router-dom";
 import { PAGINAS } from "../data/Paginas";
+import { tieneAccesoPanel, type Usuario } from "../services/api";
 
 interface Props {
-  alCambiarPagina?: (nuevaPagina: string) => void;
+  usuarioActual: Usuario | null;
   alAbrirCarrito?: () => void;
 }
 
-function Footer({ alCambiarPagina, alAbrirCarrito }: Props) {
+function Footer({ usuarioActual, alAbrirCarrito }: Props) {
   return (
     <footer className="py-5 mt-auto">
       <div className="container">
@@ -15,7 +16,6 @@ function Footer({ alCambiarPagina, alAbrirCarrito }: Props) {
             <Link
               to="/"
               className="d-flex align-items-center mb-3 text-decoration-none brand-container"
-              onClick={() => alCambiarPagina && alCambiarPagina("Inicio")}
             >
               <img
                 src="/Assets/logo.png"
@@ -39,13 +39,11 @@ function Footer({ alCambiarPagina, alAbrirCarrito }: Props) {
           <div className="col-12 col-md-5 col-lg-4">
             <h5 className="text-white">Enlaces del Sitio</h5>
             <ul className="nav flex-column">
-              {/* Recorremos las páginas del sitio */}
               {PAGINAS.map((pag) => (
                 <li key={pag.ruta} className="nav-item mb-2">
                   <Link
                     to={pag.ruta}
                     className="nav-link p-0 text-light bg-transparent border-0 text-start"
-                    onClick={() => alCambiarPagina && alCambiarPagina(pag.nombreCorto)}
                   >
                     {pag.nombre}
                   </Link>
@@ -60,15 +58,16 @@ function Footer({ alCambiarPagina, alAbrirCarrito }: Props) {
                   Carrito de Compras
                 </button>
               </li>
-              <li className="nav-item mb-2">
-                <Link
-                  to="/admin"
-                  className="nav-link p-0 text-light fw-bold bg-transparent border-0 text-start"
-                  onClick={() => alCambiarPagina && alCambiarPagina("Admin")}
-                >
-                  Panel Administrador
-                </Link>
-              </li>
+              {tieneAccesoPanel(usuarioActual) && (
+                <li className="nav-item mb-2">
+                  <Link
+                    to="/admin"
+                    className="nav-link p-0 text-light fw-bold bg-transparent border-0 text-start"
+                  >
+                    Panel Administrador
+                  </Link>
+                </li>
+              )}
             </ul>
           </div>
         </div>

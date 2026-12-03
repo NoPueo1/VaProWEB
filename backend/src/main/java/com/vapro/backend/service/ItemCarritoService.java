@@ -1,98 +1,141 @@
 package com.vapro.backend.service;
 
 import java.util.List;
+import java.util.NoSuchElementException;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import com.vapro.backend.dto.CarritoItemRequest;
+import com.vapro.backend.dto.CarritoItemResponse;
 import com.vapro.backend.model.ItemCarrito;
+import com.vapro.backend.model.Juego;
+import com.vapro.backend.model.Usuario;
 import com.vapro.backend.repository.ItemCarritoRepository;
+import com.vapro.backend.repository.JuegoRepository;
+import com.vapro.backend.repository.UsuarioRepository;
 
 @Service
 public class ItemCarritoService {
 
-    @Autowired
-    private ItemCarritoRepository itemCarritoRepository;
+    private final ItemCarritoRepository itemCarritoRepository;
+    private final UsuarioRepository usuarioRepository;
+    private final JuegoRepository juegoRepository;
 
-    // REGLAS DE NEGOCIO
-    // 1. Consulta de todos los elementos de tipo ItemCarrito que existan
-    // en la BD
-    public List<ItemCarrito> obtenerTodos(){
-        return itemCarritoRepository.findAll();
+    public ItemCarritoService(
+            ItemCarritoRepository itemCarritoRepository,
+            UsuarioRepository usuarioRepository,
+            JuegoRepository juegoRepository
+    ) {
+        this.itemCarritoRepository = itemCarritoRepository;
+        this.usuarioRepository = usuarioRepository;
+        this.juegoRepository = juegoRepository;
     }
 
-    // 2. Consulta un item del carrito en la base de datos identificado por su id
-    public ItemCarrito obtenerPorId(Long id){
-        return itemCarritoRepository.findById(id).
-            orElseThrow(()-> new RuntimeException("Item del carrito no encontrado con id: " + id));
+    public List<CarritoItemResponse> obtenerPorCorreo(String correo) {
+        Usuario usuario = buscarUsuario(correo);
+        return itemCarritoRepository.findByUsuarioOrderByIdAsc(usuario).stream()
+                .map(CarritoItemResponse::fromEntity)
+                .toList();
     }
 
-    // 3. Guarda un registro de la clase ItemCarrito en la BD (y recibe posterior confirmacion)
-    public ItemCarrito guardar(ItemCarrito item){
+    @Transactional
+    public List<CarritoItemResponse> agregarItem(String correo, CarritoItemRequest request) {
+        if (request == null || request.juegoId() == null) {
+            throw new IllegalArgumentException("El identificador del juego es obligatorio.");
+        }
+        int cantidad = (request.cantidad() == null || request.cantidad() <= 0) ? 1 : request.cantidad();
 
-        // Si no ingrese un item existente, lanzo excepcion
-        if(item == null)
-            throw new IllegalArgumentException("El item del carrito no puede ser nulo");
+        Usuario usuario = buscarUsuario(correo);
+        Juego juego = juegoRepository.findById(request.juegoId())
+                .orElseThrow(() -> new NoSuchElementException("Juego no encontrado con id: " + request.juegoId()));
 
-        // Si el nombre del item no es válido, lanzo excepcion
-        if(item.getNombre() == null || item.getNombre().trim().isEmpty())
-            throw new IllegalArgumentException("El nombre del item no puede ser nulo ni vacío");
+        if (juego.getStock() <= 0) {
+            throw new IllegalArgumentException("No queda stock disponible para " + juego.getNombre() + ".");
+        }
 
-        // Si el precio es menor o igual a cero (inválido), lanzo excepcion
-        if(item.getPrecio() == null || item.getPrecio() <= 0)
-            throw new IllegalArgumentException("El precio del item debe ser positivo y no nulo");
+        ItemCarrito item = itemCarritoRepository.findByUsuarioAndJuego(usuario, juego)
+                .orElseGet(() -> new ItemCarrito(usuario, juego, 0));
 
-        // Si la imagen no está correctamente asociada, lanzo excepcion
-        if(item.getImagen() == null || item.getImagen().trim().isEmpty())
-            throw new IllegalArgumentException("La direccion de la imagen del item no puede ser nula ni vacía");
+        int nuevaCantidad = Math.min(item.getCantidad() + cantidad, juego.getStock());
+        item.setCantidad(nuevaCantidad);
+        itemCarritoRepository.save(item);
 
-        // Si la cantidad es menor o igual a cero, lanzo excepcion
-        if(item.getCantidad() == null || item.getCantidad() <= 0)
-            throw new IllegalArgumentException("La cantidad del item debe ser mayor a cero");
-
-        // Si está todo ok, guardamos el item en la BD
-        return itemCarritoRepository.save(item);
+        return obtenerPorCorreo(correo);
     }
 
-    // 4. Actualizacion de un item del carrito previamente guardado en la BD
-    public ItemCarrito actualizar(Long id, ItemCarrito nuevosDatos){
+    @Transactional
+    public List<CarritoItemResponse> actualizarCantidad(String correo, Long itemId, Integer nuevaCantidad) {
+        if (nuevaCantidad == null) {
+            throw new IllegalArgumentException("La cantidad es obligatoria.");
+        }
 
-        // Primero nos aseguramos que el item a actualizar 
-        // exista en la BD
-        ItemCarrito item = obtenerPorId(id);
+        Usuario usuario = buscarUsuario(correo);
+        ItemCarrito item = buscarItemPropio(usuario, itemId);
 
-        // Si hay una modificacion en el nombre, lo guardo en el item que
-        // encontré en la BD
-        if(nuevosDatos.getNombre() != null && nuevosDatos.getNombre().trim().isEmpty() == false)
-            item.setNombre(nuevosDatos.getNombre());
+        if (nuevaCantidad <= 0) {
+            itemCarritoRepository.delete(item);
+        } else {
+            int stockDisponible = item.getJuego().getStock();
+            if (stockDisponible <= 0) {
+                itemCarritoRepository.delete(item);
+            } else {
+                item.setCantidad(Math.min(nuevaCantidad, stockDisponible));
+                itemCarritoRepository.save(item);
+            }
+        }
 
-        // Si hay una modificacion en el precio, lo guardo en el item que
-        // encontré en la BD
-        if(nuevosDatos.getPrecio() != null && nuevosDatos.getPrecio() > 0)
-            item.setPrecio(nuevosDatos.getPrecio());
-
-        // Si hay una modificacion en la dirección de la imagen, 
-        // la guardo en el item que encontré en la BD
-        if(nuevosDatos.getImagen() != null && nuevosDatos.getImagen().trim().isEmpty() == false)
-            item.setImagen(nuevosDatos.getImagen());
-
-        // Si hay una modificacion en la cantidad, la guardo en el item que
-        // encontré en la BD
-        if(nuevosDatos.getCantidad() != null && nuevosDatos.getCantidad() > 0)
-            item.setCantidad(nuevosDatos.getCantidad());
-
-        // Si ya estoy listo con las modificaciones indicadas,
-        // guardo el item que existía en la BD con los nuevos datos
-        return itemCarritoRepository.save(item);
+        return obtenerPorCorreo(correo);
     }
 
-    // 5. Eliminación de un item del carrito segun su id
-    public void eliminar(Long id){
-        // Si busco si existe el item y no está, lanzo excepcion
-        if(itemCarritoRepository.existsById(id) == false)
-            throw new RuntimeException("Item del carrito no encontrado con id: " + id);
+    @Transactional
+    public List<CarritoItemResponse> eliminarItem(String correo, Long itemId) {
+        Usuario usuario = buscarUsuario(correo);
+        ItemCarrito item = buscarItemPropio(usuario, itemId);
+        itemCarritoRepository.delete(item);
+        return obtenerPorCorreo(correo);
+    }
 
-        // Si encontré, lo elimino
-        itemCarritoRepository.deleteById(id);
-    }    
+    @Transactional
+    public void vaciarCarrito(String correo) {
+        Usuario usuario = buscarUsuario(correo);
+        itemCarritoRepository.deleteByUsuario(usuario);
+    }
+
+    @Transactional
+    public void finalizarCompra(String correo) {
+        Usuario usuario = buscarUsuario(correo);
+        List<ItemCarrito> items = itemCarritoRepository.findByUsuarioOrderByIdAsc(usuario);
+
+        if (items.isEmpty()) {
+            throw new IllegalArgumentException("El carrito está vacío.");
+        }
+
+        for (ItemCarrito item : items) {
+            Juego juego = item.getJuego();
+            if (juego.getStock() < item.getCantidad()) {
+                throw new IllegalArgumentException(
+                        "Stock insuficiente para " + juego.getNombre() + " (disponible: " + juego.getStock() + ")."
+                );
+            }
+            juego.setStock(juego.getStock() - item.getCantidad());
+            juegoRepository.save(juego);
+        }
+
+        itemCarritoRepository.deleteByUsuario(usuario);
+    }
+
+    private Usuario buscarUsuario(String correo) {
+        return usuarioRepository.findByCorreoIgnoreCase(correo)
+                .orElseThrow(() -> new NoSuchElementException("Usuario autenticado no encontrado."));
+    }
+
+    private ItemCarrito buscarItemPropio(Usuario usuario, Long itemId) {
+        ItemCarrito item = itemCarritoRepository.findById(itemId)
+                .orElseThrow(() -> new NoSuchElementException("Item del carrito no encontrado con id: " + itemId));
+        if (!item.getUsuario().getId().equals(usuario.getId())) {
+            throw new IllegalArgumentException("No tienes permiso para modificar este item del carrito.");
+        }
+        return item;
+    }
 }

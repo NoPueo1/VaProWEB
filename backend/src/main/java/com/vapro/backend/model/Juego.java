@@ -8,39 +8,56 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
 @Entity
-@Table(name="juegos")
+@Table(name = "juegos")
 public class Juego {
 
-    //#region ATRIBUTOS
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    @Column(nullable = false)
+
+    @Column(nullable = false, unique = true)
     private String codigo;
+
     @Column(nullable = false)
     private String nombre;
+
+    @Column(columnDefinition = "TEXT")
     private String descripcion;
+
     @Column(nullable = false)
     private Integer precio;
+
     @Column(nullable = false)
     private Integer stock;
+
     private Integer stockCritico;
+
     @Column(nullable = false)
     private String categoria;
-    @Column(nullable = false)
-    private String imagen;
-    private String gameplay;
-    private String etiquetas;
-    private String enlace;
-    //#endregion
 
-    //#region CONSTRUCTORES
-    
+    @Column(nullable = false, columnDefinition = "TEXT")
+    private String imagen;
+
+    @Column(columnDefinition = "TEXT")
+    private String gameplay;
+
+    private String etiquetas;
+
     public Juego() {
     }
 
-
-    public Juego(String codigo, String nombre, String descripcion, Integer precio, Integer stock, Integer stockCritico, String categoria, String imagen, String gameplay, String etiquetas, String enlace) {
+    public Juego(
+        String codigo,
+        String nombre,
+        String descripcion,
+        Integer precio,
+        Integer stock,
+        Integer stockCritico,
+        String categoria,
+        String imagen,
+        String gameplay,
+        String etiquetas
+    ) {
         this.codigo = codigo;
         this.nombre = nombre;
         this.descripcion = descripcion;
@@ -51,61 +68,93 @@ public class Juego {
         this.imagen = imagen;
         this.gameplay = gameplay;
         this.etiquetas = etiquetas;
-        this.enlace = enlace;
     }
 
-    //#endregion
+    public Long getId() {
+        return id;
+    }
 
-    //#region GETTERS SETTERS
+    public void setId(Long id) {
+        this.id = id;
+    }
 
-    public Long getId() {return id;}
+    public String getCodigo() {
+        return codigo;
+    }
 
-    public void setId(Long id) {this.id = id;}
+    public void setCodigo(String codigo) {
+        this.codigo = codigo;
+    }
 
-    public String getCodigo() {return codigo;}
+    public String getNombre() {
+        return nombre;
+    }
 
-    public void setCodigo(String codigo) {this.codigo = codigo;}
+    public void setNombre(String nombre) {
+        this.nombre = nombre;
+    }
 
-    public String getNombre() {return nombre;}
+    public String getDescripcion() {
+        return descripcion;
+    }
 
-    public void setNombre(String nombre) {this.nombre = nombre;}
+    public void setDescripcion(String descripcion) {
+        this.descripcion = descripcion;
+    }
 
-    public String getDescripcion() {return descripcion;}
+    public Integer getPrecio() {
+        return precio;
+    }
 
-    public void setDescripcion(String descripcion) {this.descripcion = descripcion;}
+    public void setPrecio(Integer precio) {
+        this.precio = precio;
+    }
 
-    public Integer getPrecio() {return precio;}
+    public Integer getStock() {
+        return stock;
+    }
 
-    public void setPrecio(Integer precio) {this.precio = precio;}
+    public void setStock(Integer stock) {
+        this.stock = stock;
+    }
 
-    public Integer getStock() {return stock;}
+    public Integer getStockCritico() {
+        return stockCritico;
+    }
 
-    public void setStock(Integer stock) {this.stock = stock;}
+    public void setStockCritico(Integer stockCritico) {
+        this.stockCritico = stockCritico;
+    }
 
-    public Integer getStockCritico() {return stockCritico;}
+    public String getCategoria() {
+        return categoria;
+    }
 
-    public void setStockCritico(Integer stockCritico) {this.stockCritico = stockCritico;}
+    public void setCategoria(String categoria) {
+        this.categoria = categoria;
+    }
 
-    public String getCategoria() {return categoria;}
+    public String getImagen() {
+        return imagen;
+    }
 
-    public void setCategoria(String categoria) {this.categoria = categoria;}
+    public void setImagen(String imagen) {
+        this.imagen = imagen;
+    }
 
-    public String getImagen() {return imagen;}
+    public String getGameplay() {
+        return gameplay;
+    }
 
-    public void setImagen(String imagen) {this.imagen = imagen;}
+    public void setGameplay(String gameplay) {
+        this.gameplay = gameplay;
+    }
 
-    public String getGameplay() {return gameplay;}
+    public String getEtiquetas() {
+        return etiquetas;
+    }
 
-    public void setGameplay(String gameplay) {this.gameplay = gameplay;}
-
-    public String getEtiquetas() {return etiquetas;}
-
-    public void setEtiquetas(String etiquetas) {this.etiquetas = etiquetas;}
-
-    public String getEnlace() {return enlace;}
-
-    public void setEnlace(String enlace) {this.enlace = enlace;}
-
-    //#endregion
-    
+    public void setEtiquetas(String etiquetas) {
+        this.etiquetas = etiquetas;
+    }
 }

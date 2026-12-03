@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import type { ItemCarrito, Usuario } from "../services/storage";
+import type { ItemCarrito, Usuario } from "../services/api";
 import { formatoPesos } from "../services/validations";
 import Boton from "./Boton";
 
@@ -8,11 +8,10 @@ interface Props {
   carrito: ItemCarrito[];
   usuarioActual: Usuario | null;
   alCerrar: () => void;
-  alCambiarCantidad: (id: string, nuevaCantidad: number) => void;
-  alEliminar: (id: string) => void;
+  alCambiarCantidad: (id: number, nuevaCantidad: number) => void;
+  alEliminar: (id: number) => void;
   alVaciar: () => void;
-  alIrLogin?: () => void;
-  alIrProductos?: () => void;
+  alFinalizarCompra: () => void;
 }
 
 function CarritoModal({
@@ -23,8 +22,7 @@ function CarritoModal({
   alCambiarCantidad,
   alEliminar,
   alVaciar,
-  alIrLogin,
-  alIrProductos,
+  alFinalizarCompra,
 }: Props) {
   const navigate = useNavigate();
   if (!abierto) return null;
@@ -38,36 +36,6 @@ function CarritoModal({
     if (confirm("¿Deseas vaciar todos los productos del carrito?")) {
       alVaciar();
     }
-  };
-
-  const manejarComprar = () => {
-    if (carrito.length === 0) {
-      alert("El carrito está vacío.");
-      return;
-    }
-
-    if (usuarioActual) {
-      alert(
-        `¡Compra exitosa, ${usuarioActual.nombre}! Enviamos el recibo a ${usuarioActual.correo} y tus juegos ya están disponibles.`
-      );
-    } else {
-      const deseaLogin = confirm(
-        "¿Deseas iniciar sesión para asociar esta compra a tu cuenta?\n\n- Aceptar: Iniciar sesión\n- Cancelar: Comprar como invitado"
-      );
-      if (deseaLogin) {
-        alCerrar();
-        if (alIrLogin) {
-          alIrLogin();
-        } else {
-          navigate("/login");
-        }
-        return;
-      }
-      alert("¡Compra exitosa! Gracias por tu compra en Vapro.");
-    }
-
-    alVaciar();
-    alCerrar();
   };
 
   return (
@@ -88,7 +56,24 @@ function CarritoModal({
             />
           </div>
           <div className="modal-body p-4">
-            {carrito.length === 0 ? (
+            {!usuarioActual ? (
+              <div className="text-center py-5">
+                <h4 className="text-white mb-3">Inicia sesión para usar tu carrito</h4>
+                <p className="text-light opacity-75 mb-4">
+                  Tu carrito se guarda directamente en PostgreSQL asociado a tu cuenta.
+                </p>
+                <button
+                  type="button"
+                  className="btn btn-morado px-4 py-2"
+                  onClick={() => {
+                    alCerrar();
+                    navigate("/login");
+                  }}
+                >
+                  Iniciar Sesión
+                </button>
+              </div>
+            ) : carrito.length === 0 ? (
               <div className="text-center py-5">
                 <h4 className="text-white mb-3">Tu carrito está vacío</h4>
                 <p className="text-light opacity-75 mb-4">
@@ -99,11 +84,7 @@ function CarritoModal({
                   className="btn btn-morado px-4 py-2"
                   onClick={() => {
                     alCerrar();
-                    if (alIrProductos) {
-                      alIrProductos();
-                    } else {
-                      navigate("/productos");
-                    }
+                    navigate("/productos");
                   }}
                 >
                   Ver Productos
@@ -213,7 +194,7 @@ function CarritoModal({
                     <button
                       type="button"
                       className="btn btn-morado px-4 py-2"
-                      onClick={manejarComprar}
+                      onClick={alFinalizarCompra}
                     >
                       Finalizar Compra
                     </button>

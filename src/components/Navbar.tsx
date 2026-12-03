@@ -1,12 +1,10 @@
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { PAGINAS } from "../data/Paginas";
-import type { Usuario } from "../services/storage";
+import { tieneAccesoPanel, type Usuario } from "../services/api";
 import Boton from "./Boton";
 import Insignia from "./Insignia";
 
 interface Props {
-  paginaActual: string;
-  alCambiarPagina: (nuevaPagina: string) => void;
   cantidadCarrito?: number;
   alAbrirCarrito?: () => void;
   usuarioActual: Usuario | null;
@@ -14,17 +12,13 @@ interface Props {
 }
 
 function Navbar({
-  paginaActual,
-  alCambiarPagina,
   cantidadCarrito = 0,
   alAbrirCarrito,
   usuarioActual,
   alCerrarSesion,
 }: Props) {
-  const esAdminOVendedor =
-    usuarioActual &&
-    (usuarioActual.rol === "Administrador" ||
-      usuarioActual.rol === "Vendedor");
+  const { pathname } = useLocation();
+  const mostrarPanel = tieneAccesoPanel(usuarioActual);
 
   return (
     <header className="py-3 mb-4">
@@ -32,7 +26,6 @@ function Navbar({
         <div className="col-md-3 mb-2 mb-md-0">
           <Link
             to="/"
-            onClick={() => alCambiarPagina("Inicio")}
             className="d-inline-flex align-items-center text-decoration-none brand-container"
           >
             <img
@@ -49,17 +42,13 @@ function Navbar({
         </div>
 
         <ul className="nav col-12 col-md-auto mb-2 justify-content-center mb-md-0">
-          {/* Recorremos el arreglo de páginas definido en Paginas.ts */}
           {PAGINAS.map((pag) => (
             <li key={pag.ruta} className="nav-item">
               <Link
                 to={pag.ruta}
                 className={`nav-link px-2 ${
-                  paginaActual === pag.nombreCorto
-                    ? "fw-bold text-white active"
-                    : "text-light"
+                  pathname === pag.ruta ? "fw-bold text-white active" : "text-light"
                 }`}
-                onClick={() => alCambiarPagina(pag.nombreCorto)}
               >
                 {pag.nombre}
               </Link>
@@ -85,18 +74,16 @@ function Navbar({
               <Link
                 to="/login"
                 className={`btn btn-outline-light me-2 ${
-                  paginaActual === "Login" ? "active" : ""
+                  pathname === "/login" ? "active" : ""
                 }`}
-                onClick={() => alCambiarPagina("Login")}
               >
                 Iniciar Sesión
               </Link>
               <Link
                 to="/registro"
                 className={`btn btn-morado ${
-                  paginaActual === "Registro" ? "active" : ""
+                  pathname === "/registro" ? "active" : ""
                 }`}
-                onClick={() => alCambiarPagina("Registro")}
               >
                 Registrarse
               </Link>
@@ -106,13 +93,12 @@ function Navbar({
               <span className="text-light me-2 small">
                 Hola, <strong>{usuarioActual.nombre}</strong>
               </span>
-              {esAdminOVendedor && (
+              {mostrarPanel && (
                 <Link
                   to="/admin"
                   className={`btn btn-sm btn-outline-info me-2 fw-bold ${
-                    paginaActual === "Admin" ? "active" : ""
+                    pathname === "/admin" ? "active" : ""
                   }`}
-                  onClick={() => alCambiarPagina("Admin")}
                 >
                   Panel Admin
                 </Link>

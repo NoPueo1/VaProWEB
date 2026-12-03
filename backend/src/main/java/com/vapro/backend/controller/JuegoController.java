@@ -2,8 +2,8 @@ package com.vapro.backend.controller;
 
 import java.util.List;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -23,74 +23,57 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 
 @RestController
 @RequestMapping("/api/juegos")
-@CrossOrigin(origins = "http://localhost:5173") // Permite peticiones desde React (vite)
-@Tag(name="Juegos", description = "Operaciones del catálogo de juegos de la tienda \"VaPro\"")
+@Tag(name = "Juegos", description = "Operaciones del catálogo de juegos de la tienda VaPro")
 public class JuegoController {
-    
-    @Autowired
-    private JuegoService juegoService;
 
-    // Endpoint tipo GET
+    private final JuegoService juegoService;
+
+    public JuegoController(JuegoService juegoService) {
+        this.juegoService = juegoService;
+    }
+
     @GetMapping
-    @Operation(
-        summary = "Listar todos los juegos del catálogo",
-        description = "Obtiene el catálogo completo de juegos almacenados en la BD"
-    )
+    @Operation(summary = "Listar todos los juegos", description = "Obtiene el catálogo completo de juegos almacenados en PostgreSQL.")
     @ApiResponse(responseCode = "200", description = "Listado obtenido correctamente")
-    public List<Juego> listarJuegos(){
+    public List<Juego> listarJuegos() {
         return juegoService.obtenerTodos();
     }
 
-    // Endpoint tipo GET (id mediante)
     @GetMapping("/{id}")
-    @Operation(
-        summary = "Obtener juego por ID",
-        description = "Busca y devuelve un juego especifico segun su identificador numerico"
-    )
+    @Operation(summary = "Obtener juego por ID", description = "Busca y devuelve un juego específico según su identificador.")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Juego encontrado"),
         @ApiResponse(responseCode = "404", description = "Juego no encontrado")
     })
-    public Juego obtenerPorId(@PathVariable Long id){
+    public Juego obtenerPorId(@PathVariable Long id) {
         return juegoService.obtenerPorId(id);
     }
 
-    // Endpoint tipo POST
     @PostMapping
-    @Operation(
-        summary = "Crea un nuevo juego",
-        description = "Registra un nuevo juego en la BD"
-    )
-    @ApiResponse(responseCode = "200", description = "Juego creado")
-    public Juego crearJuego(@RequestBody Juego juego){
-        return juegoService.guardar(juego);
+    @Operation(summary = "Crear un nuevo juego", description = "Registra un nuevo juego en la BD (requiere ROLE_ADMIN o ROLE_VENDEDOR).")
+    @ApiResponse(responseCode = "201", description = "Juego creado")
+    public ResponseEntity<Juego> crearJuego(@RequestBody Juego juego) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(juegoService.guardar(juego));
     }
 
-    // Endpoint tipo PUT
     @PutMapping("/{id}")
-    @Operation(
-        summary = "Actualiza un juego por su ID",
-        description = "Busca y actualiza un juego especifico segun su identificador numerico"
-    )
+    @Operation(summary = "Actualizar un juego por ID", description = "Actualiza los datos de un juego existente (requiere ROLE_ADMIN o ROLE_VENDEDOR).")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Juego modificado"),
         @ApiResponse(responseCode = "404", description = "Juego no encontrado")
     })
-    public Juego actualizarJuego(@PathVariable Long id,@RequestBody Juego nuevosDatos){
+    public Juego actualizarJuego(@PathVariable Long id, @RequestBody Juego nuevosDatos) {
         return juegoService.actualizar(id, nuevosDatos);
     }
 
-    // Endpoint tipo DELETE
     @DeleteMapping("/{id}")
-    @Operation(
-        summary = "Elimina un juego por su ID",
-        description = "Busca y elimina un juego especifico segun su identificador numerico"
-    )
+    @Operation(summary = "Eliminar un juego por ID", description = "Elimina un juego de la BD (requiere ROLE_ADMIN o ROLE_VENDEDOR).")
     @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "Juego eliminado"),
-        @ApiResponse(responseCode = "404", description = "Juego no eliminado")
+        @ApiResponse(responseCode = "204", description = "Juego eliminado"),
+        @ApiResponse(responseCode = "404", description = "Juego no encontrado")
     })
-    public void eliminarJuego(@PathVariable Long id){
+    public ResponseEntity<Void> eliminarJuego(@PathVariable Long id) {
         juegoService.eliminar(id);
+        return ResponseEntity.noContent().build();
     }
 }

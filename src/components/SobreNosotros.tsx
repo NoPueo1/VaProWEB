@@ -138,8 +138,9 @@ function SobreNosotros() {
                 </div>
               </div>
               <p className="text-light opacity-90 mb-0">
-                Manejo de LocalStorage, panel de administración con mantenedores
-                de juegos y usuarios, y la validación de formularios y RUT chileno.
+                Arquitectura Fullstack con Spring Boot y PostgreSQL, seguridad
+                JWT con roles, panel de administración y validación de
+                formularios con RUN chileno.
               </p>
             </div>
           </div>

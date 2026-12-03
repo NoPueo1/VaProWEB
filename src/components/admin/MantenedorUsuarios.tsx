@@ -1,58 +1,93 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import type { FormEvent } from "react";
 import {
-  getUsuarios,
   obtenerUsuariosApi,
   guardarUsuarioApi,
   eliminarUsuarioApi,
+  etiquetaRol,
   type Usuario,
-} from "../../services/storage";
+} from "../../services/api";
 import {
   validarRut,
   validarCorreo,
+  validarPassword,
 } from "../../services/validations";
 import { REGIONES_CHILE } from "../../data/chile-data";
 import Insignia from "../Insignia";
 
 function MantenedorUsuarios() {
-  const [usuarios, setUsuarios] = useState<Usuario[]>(() => getUsuarios());
+  const [usuarios, setUsuarios] = useState<Usuario[]>([]);
+  const [cargando, setCargando] = useState(true);
+  const [errorLista, setErrorLista] = useState<string | null>(null);
   const [busqueda, setBusqueda] = useState("");
 
   const [modalAbierto, setModalAbierto] = useState(false);
   const [esEdicion, setEsEdicion] = useState(false);
+  const [errorModal, setErrorModal] = useState<string | null>(null);
 
-  // Campos formulario
   const [idUsuario, setIdUsuario] = useState<number | undefined>(undefined);
   const [run, setRun] = useState("");
-  const [rol, setRol] = useState("Cliente");
+  const [rol, setRol] = useState("ROLE_CLIENTE");
   const [nombre, setNombre] = useState("");
   const [apellidos, setApellidos] = useState("");
   const [correo, setCorreo] = useState("");
+  const [password, setPassword] = useState("");
   const [fecha, setFecha] = useState("");
   const [region, setRegion] = useState("");
   const [comuna, setComuna] = useState("");
   const [direccion, setDireccion] = useState("");
 
-  useEffect(() => {
-    obtenerUsuariosApi().then((lista) => setUsuarios(lista));
+  const cargarUsuarios = useCallback(async () => {
+    try {
+      const lista = await obtenerUsuariosApi();
+      setUsuarios(lista);
+      setErrorLista(null);
+    } catch (err) {
+      setErrorLista(
+        err instanceof Error ? err.message : "Error al cargar los usuarios."
+      );
+    } finally {
+      setCargando(false);
+    }
   }, []);
 
-  const refrescar = async () => {
-    const actualizados = await obtenerUsuariosApi();
-    setUsuarios(actualizados);
-  };
+  useEffect(() => {
+    let activo = true;
+    obtenerUsuariosApi()
+      .then((lista) => {
+        if (activo) {
+          setUsuarios(lista);
+          setErrorLista(null);
+        }
+      })
+      .catch((err) => {
+        if (activo) {
+          setErrorLista(
+            err instanceof Error ? err.message : "Error al cargar los usuarios."
+          );
+        }
+      })
+      .finally(() => {
+        if (activo) setCargando(false);
+      });
+    return () => {
+      activo = false;
+    };
+  }, []);
 
   const comunasDisponibles =
     REGIONES_CHILE.find((r) => r.id === region)?.comunas || [];
 
   const abrirModalNuevo = () => {
     setEsEdicion(false);
+    setErrorModal(null);
     setIdUsuario(undefined);
     setRun("");
-    setRol("Cliente");
+    setRol("ROLE_CLIENTE");
     setNombre("");
     setApellidos("");
     setCorreo("");
+    setPassword("");
     setFecha("");
     setRegion("");
     setComuna("");
@@ -62,12 +97,14 @@ function MantenedorUsuarios() {
 
   const abrirModalEditar = (u: Usuario) => {
     setEsEdicion(true);
+    setErrorModal(null);
     setIdUsuario(u.id);
     setRun(u.run);
-    setRol(u.rol || "Cliente");
+    setRol(u.roles[0] || "ROLE_CLIENTE");
     setNombre(u.nombre);
     setApellidos(u.apellidos);
     setCorreo(u.correo);
+    setPassword("");
     setFecha(u.fechaNacimiento || "");
     setRegion(u.region || "");
     setComuna(u.comuna || "");
@@ -77,98 +114,112 @@ function MantenedorUsuarios() {
 
   const manejarGuardar = async (e: FormEvent) => {
     e.preventDefault();
+    setErrorModal(null);
 
     const runLimpio = run.trim().toUpperCase();
     const nombreTrim = nombre.trim();
     const apellidosTrim = apellidos.trim();
     const correoTrim = correo.trim();
     const direccionTrim = direccion.trim();
+    const passwordTrim = password.trim();
 
     if (!esEdicion) {
       if (!validarRut(runLimpio)) {
-        alert(
+        setErrorModal(
           "El RUN no es válido. Debe ser sin puntos ni guión (ej: 19011022K)."
         );
         return;
       }
-      if (usuarios.some((u) => u.run.toUpperCase() === runLimpio)) {
-        alert("Este RUN ya está registrado.");
+      if (!validarPassword(passwordTrim)) {
+        setErrorModal("La contraseña debe tener entre 4 y 10 caracteres.");
         return;
       }
+    } else if (passwordTrim && !validarPassword(passwordTrim)) {
+      setErrorModal("La contraseña debe tener entre 4 y 10 caracteres.");
+      return;
     }
 
     if (!rol) {
-      alert("Debes seleccionar un rol.");
+      setErrorModal("Debes seleccionar un rol.");
       return;
     }
     if (!nombreTrim) {
-      alert("Debes ingresar el nombre.");
+      setErrorModal("Debes ingresar el nombre.");
       return;
     }
     if (!apellidosTrim) {
-      alert("Debes ingresar los apellidos.");
+      setErrorModal("Debes ingresar los apellidos.");
       return;
     }
     if (!validarCorreo(correoTrim)) {
-      alert(
+      setErrorModal(
         "El correo debe ser institucional (@duoc.cl, @profesor.duoc.cl o @gmail.com)."
       );
       return;
     }
     if (!region) {
-      alert("Debes seleccionar una región.");
+      setErrorModal("Debes seleccionar una región.");
       return;
     }
     if (!comuna) {
-      alert("Debes seleccionar una comuna.");
+      setErrorModal("Debes seleccionar una comuna.");
       return;
     }
     if (!direccionTrim) {
-      alert("Debes ingresar una dirección.");
+      setErrorModal("Debes ingresar una dirección.");
       return;
     }
 
-    await guardarUsuarioApi(
-      {
-        id: idUsuario,
-        run: runLimpio,
-        nombre: nombreTrim,
-        apellidos: apellidosTrim,
-        correo: correoTrim,
-        fechaNacimiento: fecha,
-        rol,
-        region,
-        comuna,
-        direccion: direccionTrim,
-      },
-      esEdicion
-    );
-
-    setModalAbierto(false);
-    await refrescar();
-    alert("Usuario guardado con éxito.");
+    try {
+      await guardarUsuarioApi(
+        {
+          id: idUsuario,
+          run: runLimpio,
+          nombre: nombreTrim,
+          apellidos: apellidosTrim,
+          correo: correoTrim,
+          password: passwordTrim,
+          fechaNacimiento: fecha,
+          region,
+          comuna,
+          direccion: direccionTrim,
+          rol,
+        },
+        esEdicion
+      );
+      setModalAbierto(false);
+      await cargarUsuarios();
+    } catch (err) {
+      setErrorModal(
+        err instanceof Error ? err.message : "No se pudo guardar el usuario."
+      );
+    }
   };
 
   const manejarEliminar = async (u: Usuario) => {
     if (
+      u.id &&
       confirm(
         `¿Seguro que deseas eliminar al usuario ${u.nombre} ${u.apellidos}?`
       )
     ) {
-      await eliminarUsuarioApi(u);
-      await refrescar();
+      try {
+        await eliminarUsuarioApi(u.id);
+        await cargarUsuarios();
+      } catch (err) {
+        setErrorLista(
+          err instanceof Error ? err.message : "No se pudo eliminar el usuario."
+        );
+      }
     }
   };
 
   const textoBusqueda = busqueda.toLowerCase().trim();
   const usuariosFiltrados = usuarios.filter((u) => {
-    const runMatch = u.run && u.run.toLowerCase().includes(textoBusqueda);
-    const nombreMatch =
-      u.nombre && u.nombre.toLowerCase().includes(textoBusqueda);
-    const apellidoMatch =
-      u.apellidos && u.apellidos.toLowerCase().includes(textoBusqueda);
-    const correoMatch =
-      u.correo && u.correo.toLowerCase().includes(textoBusqueda);
+    const runMatch = u.run.toLowerCase().includes(textoBusqueda);
+    const nombreMatch = u.nombre.toLowerCase().includes(textoBusqueda);
+    const apellidoMatch = u.apellidos.toLowerCase().includes(textoBusqueda);
+    const correoMatch = u.correo.toLowerCase().includes(textoBusqueda);
     return runMatch || nombreMatch || apellidoMatch || correoMatch;
   });
 
@@ -178,7 +229,7 @@ function MantenedorUsuarios() {
         <div>
           <h3 className="fw-bold mb-0 text-white">Gestión de Usuarios</h3>
           <small className="text-white-50">
-            {usuarios.length} registrados
+            {usuarios.length} registrados en PostgreSQL
           </small>
         </div>
         <div>
@@ -191,6 +242,12 @@ function MantenedorUsuarios() {
           </button>
         </div>
       </div>
+
+      {errorLista && (
+        <div className="alert alert-danger py-2 small" role="alert">
+          {errorLista}
+        </div>
+      )}
 
       <div className="card card-admin mb-3 shadow-sm">
         <div className="card-body py-2 px-3">
@@ -225,7 +282,16 @@ function MantenedorUsuarios() {
                 </tr>
               </thead>
               <tbody>
-                {usuariosFiltrados.length === 0 ? (
+                {cargando ? (
+                  <tr>
+                    <td
+                      colSpan={6}
+                      className="text-center text-white-50 py-4"
+                    >
+                      Cargando usuarios...
+                    </td>
+                  </tr>
+                ) : usuariosFiltrados.length === 0 ? (
                   <tr>
                     <td
                       colSpan={6}
@@ -236,14 +302,16 @@ function MantenedorUsuarios() {
                   </tr>
                 ) : (
                   usuariosFiltrados.map((u) => {
+                    const rolPrincipal = u.roles[0] || "ROLE_CLIENTE";
                     let rolBadge = "badge bg-secondary";
-                    if (u.rol === "Administrador")
+                    if (rolPrincipal === "ROLE_ADMIN") {
                       rolBadge = "badge bg-danger";
-                    else if (u.rol === "Vendedor")
+                    } else if (rolPrincipal === "ROLE_VENDEDOR") {
                       rolBadge = "badge bg-info text-dark";
+                    }
 
                     return (
-                      <tr key={u.run}>
+                      <tr key={u.id ?? u.run}>
                         <td>
                           <code className="text-warning bg-black bg-opacity-50 px-2 py-1 rounded">
                             {u.run}
@@ -260,7 +328,9 @@ function MantenedorUsuarios() {
                         </td>
                         <td className="text-light">{u.correo}</td>
                         <td>
-                          <Insignia clase={rolBadge}>{u.rol}</Insignia>
+                          <Insignia clase={rolBadge}>
+                            {etiquetaRol(rolPrincipal)}
+                          </Insignia>
                         </td>
                         <td>{u.comuna || "N/A"}</td>
                         <td className="text-end">
@@ -274,7 +344,7 @@ function MantenedorUsuarios() {
                           <button
                             type="button"
                             className="btn btn-sm btn-outline-danger"
-                            onClick={() => manejarEliminar(u)}
+                            onClick={() => void manejarEliminar(u)}
                           >
                             Eliminar
                           </button>
@@ -308,8 +378,14 @@ function MantenedorUsuarios() {
                 />
               </div>
 
-              <form onSubmit={manejarGuardar}>
+              <form onSubmit={(e) => void manejarGuardar(e)}>
                 <div className="modal-body p-4">
+                  {errorModal && (
+                    <div className="alert alert-danger py-2 small" role="alert">
+                      {errorModal}
+                    </div>
+                  )}
+
                   <div className="row g-3">
                     <div className="col-12 col-md-6">
                       <label className="form-label text-light fw-bold">
@@ -340,9 +416,9 @@ function MantenedorUsuarios() {
                         onChange={(e) => setRol(e.target.value)}
                         required
                       >
-                        <option value="Administrador">Administrador</option>
-                        <option value="Vendedor">Vendedor</option>
-                        <option value="Cliente">Cliente</option>
+                        <option value="ROLE_ADMIN">Administrador</option>
+                        <option value="ROLE_VENDEDOR">Vendedor</option>
+                        <option value="ROLE_CLIENTE">Cliente</option>
                       </select>
                     </div>
 
@@ -392,6 +468,25 @@ function MantenedorUsuarios() {
                       <small className="form-text text-light opacity-75">
                         Permitidos: @duoc.cl, @profesor.duoc.cl o @gmail.com
                       </small>
+                    </div>
+
+                    <div className="col-12 col-md-6">
+                      <label className="form-label text-light fw-bold">
+                        Contraseña:{" "}
+                        {esEdicion && (
+                          <small className="text-white-50 fw-normal">
+                            (Opcional al editar)
+                          </small>
+                        )}
+                      </label>
+                      <input
+                        type="password"
+                        className="form-control bg-dark text-white border-secondary"
+                        placeholder="4 a 10 caracteres"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        required={!esEdicion}
+                      />
                     </div>
 
                     <div className="col-12 col-md-6">
@@ -452,7 +547,7 @@ function MantenedorUsuarios() {
                       </select>
                     </div>
 
-                    <div className="col-12">
+                    <div className="col-12 col-md-6">
                       <label className="form-label text-light fw-bold">
                         Dirección:
                       </label>

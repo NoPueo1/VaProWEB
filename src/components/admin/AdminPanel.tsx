@@ -46,7 +46,7 @@ function AdminPanel({
   };
 
   return (
-    <main className="container my-5">
+    <section className="my-5">
       <div className="d-flex justify-content-between align-items-center mb-4 border-bottom pb-2">
         <h2 className="text-white fw-bold mb-0">Panel de Administración</h2>
         <div>
@@ -186,7 +186,7 @@ function AdminPanel({
           )}
         </div>
       </div>
-    </main>
+    </section>
   );
 }
 

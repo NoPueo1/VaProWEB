@@ -4,23 +4,16 @@ import type { Juego } from "../services/api";
 
 interface Props {
   juegos: Juego[];
-  juegosDestacados: Juego[];
   cargando?: boolean;
   alComprar: (juego: Juego) => void;
   alSeleccionar: (juego: Juego) => void;
 }
 
-function Inicio({
-  juegos,
-  juegosDestacados,
-  cargando,
-  alComprar,
-  alSeleccionar,
-}: Props) {
+function Inicio({ juegos, cargando, alComprar, alSeleccionar }: Props) {
   return (
     <>
       <Carrusel
-        juegosDestacados={juegosDestacados}
+        juegosDestacados={juegos.slice(0, 3)}
         alSeleccionar={alSeleccionar}
       />
       <Catalogo

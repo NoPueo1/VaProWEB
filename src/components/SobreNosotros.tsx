@@ -1,6 +1,6 @@
 function SobreNosotros() {
   return (
-    <main className="container my-5">
+    <section className="my-5">
       <article className="card card-admin p-4 p-md-5 rounded-3 mb-5">
         <h1 className="display-4 fw-bold text-white mb-3">
           Vapro del Duoc al éxito mundial
@@ -146,7 +146,7 @@ function SobreNosotros() {
           </div>
         </div>
       </section>
-    </main>
+    </section>
   );
 }
 

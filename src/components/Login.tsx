@@ -62,8 +62,8 @@ function Login({ alIniciarSesionExitoso }: Props) {
   };
 
   return (
-    <main
-      className="container my-5 d-flex justify-content-center align-items-center"
+    <section
+      className="my-5 d-flex justify-content-center align-items-center"
       style={{ minHeight: "60vh" }}
     >
       <div className="col-md-6 col-lg-5">
@@ -73,7 +73,7 @@ function Login({ alIniciarSesionExitoso }: Props) {
               src="/Assets/logo.png"
               alt="Logo Vapro"
               width="80"
-              className="logo-icono mb-3"
+              className="mb-3"
             />
             <h2 className="fw-bold text-white">Iniciar Sesión</h2>
             <p className="text-white-50">Ingresa tus datos para acceder</p>
@@ -157,7 +157,7 @@ function Login({ alIniciarSesionExitoso }: Props) {
           </form>
         </div>
       </div>
-    </main>
+    </section>
   );
 }
 

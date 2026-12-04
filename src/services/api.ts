@@ -18,12 +18,11 @@ export interface Usuario {
   nombre: string;
   apellidos: string;
   correo: string;
-  password?: string;
   fechaNacimiento?: string;
   telefono?: string;
-  region: string;
-  comuna: string;
-  direccion: string;
+  region?: string;
+  comuna?: string;
+  direccion?: string;
   roles: string[];
 }
 
@@ -93,12 +92,11 @@ export function esAdmin(usuario: Usuario | null): boolean {
   return Boolean(usuario?.roles.includes("ROLE_ADMIN"));
 }
 
-export function esVendedor(usuario: Usuario | null): boolean {
-  return Boolean(usuario?.roles.includes("ROLE_VENDEDOR"));
-}
-
 export function tieneAccesoPanel(usuario: Usuario | null): boolean {
-  return esAdmin(usuario) || esVendedor(usuario);
+  return Boolean(
+    usuario?.roles.includes("ROLE_ADMIN") ||
+      usuario?.roles.includes("ROLE_VENDEDOR")
+  );
 }
 
 export function etiquetaRol(rol: string): string {
@@ -113,7 +111,6 @@ export function etiquetaRol(rol: string): string {
 }
 
 export function getSesion(): SesionAuth | null {
-  if (typeof window === "undefined") return null;
   const raw = sessionStorage.getItem(SESSION_KEY);
   if (!raw) return null;
   try {
@@ -222,9 +219,6 @@ function mapAuthResponse(res: AuthResponseBackend): SesionAuth {
       apellidos: res.apellidos,
       correo: res.correo,
       roles: res.roles,
-      region: "",
-      comuna: "",
-      direccion: "",
     },
   };
 }

@@ -99,7 +99,7 @@ public class ItemCarritoService {
     @Transactional
     public void vaciarCarrito(String correo) {
         Usuario usuario = buscarUsuario(correo);
-        itemCarritoRepository.deleteByUsuario(usuario);
+        itemCarritoRepository.deleteByUsuarioId(usuario.getId());
     }
 
     @Transactional
@@ -122,7 +122,7 @@ public class ItemCarritoService {
             juegoRepository.save(juego);
         }
 
-        itemCarritoRepository.deleteByUsuario(usuario);
+        itemCarritoRepository.deleteByUsuarioId(usuario.getId());
     }
 
     private Usuario buscarUsuario(String correo) {

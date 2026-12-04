@@ -60,7 +60,7 @@ function Blog() {
 
   if (noticiaSeleccionada) {
     return (
-      <main className="container my-5">
+      <section className="my-5">
         <button
           type="button"
           className="btn btn-outline-light mb-4"
@@ -111,12 +111,12 @@ function Blog() {
             )}
           </div>
         </article>
-      </main>
+      </section>
     );
   }
 
   return (
-    <main className="container my-5">
+    <section className="my-5">
       <h1 className="display-4 fw-bold text-white mb-5 border-bottom border-secondary pb-3">
         Noticias Importantes
       </h1>
@@ -124,7 +124,7 @@ function Blog() {
       <div className="row g-5">
         {noticias.map((item) => (
           <div key={item.id} className="col-md-6">
-            <div className="card h-100 game-card bg-dark text-white border-0 shadow">
+            <div className="card h-100 game-card shadow">
               <img
                 src={item.imagen}
                 className="card-img-top"
@@ -150,7 +150,7 @@ function Blog() {
           </div>
         ))}
       </div>
-    </main>
+    </section>
   );
 }
 

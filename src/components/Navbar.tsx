@@ -63,7 +63,7 @@ function Navbar({
           >
             Carrito
             {cantidadCarrito > 0 && (
-              <Insignia clase="badge bg-danger rounded-pill badge-carrito-total ms-2">
+              <Insignia clase="badge bg-danger ms-2">
                 {cantidadCarrito}
               </Insignia>
             )}

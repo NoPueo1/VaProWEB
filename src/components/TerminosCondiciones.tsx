@@ -4,7 +4,7 @@ function TerminosCondiciones() {
   const navigate = useNavigate();
 
   return (
-    <main className="container my-5">
+    <section className="my-5">
       <button
         type="button"
         className="btn btn-outline-light mb-4"
@@ -56,7 +56,7 @@ function TerminosCondiciones() {
           </p>
         </div>
       </div>
-    </main>
+    </section>
   );
 }
 

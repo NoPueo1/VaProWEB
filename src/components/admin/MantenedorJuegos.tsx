@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import type { FormEvent, ChangeEvent } from "react";
 import {
   obtenerJuegosApi,
@@ -17,6 +17,7 @@ function MantenedorJuegos({ alActualizarCatalogo }: Props) {
   const [juegos, setJuegos] = useState<Juego[]>([]);
   const [cargando, setCargando] = useState(true);
   const [errorLista, setErrorLista] = useState<string | null>(null);
+  const [recarga, setRecarga] = useState(0);
   const [busqueda, setBusqueda] = useState("");
 
   const [modalAbierto, setModalAbierto] = useState(false);
@@ -33,20 +34,6 @@ function MantenedorJuegos({ alActualizarCatalogo }: Props) {
   const [stockCritico, setStockCritico] = useState<number | string>(3);
   const [imagen, setImagen] = useState("/Assets/logo.png");
   const [imagenUrl, setImagenUrl] = useState("");
-
-  const cargarJuegos = useCallback(async () => {
-    try {
-      const lista = await obtenerJuegosApi();
-      setJuegos(lista);
-      setErrorLista(null);
-    } catch (err) {
-      setErrorLista(
-        err instanceof Error ? err.message : "Error al cargar los juegos."
-      );
-    } finally {
-      setCargando(false);
-    }
-  }, []);
 
   useEffect(() => {
     let activo = true;
@@ -70,10 +57,10 @@ function MantenedorJuegos({ alActualizarCatalogo }: Props) {
     return () => {
       activo = false;
     };
-  }, []);
+  }, [recarga]);
 
-  const refrescar = async () => {
-    await cargarJuegos();
+  const refrescar = () => {
+    setRecarga((v) => v + 1);
     alActualizarCatalogo();
   };
 
@@ -170,7 +157,7 @@ function MantenedorJuegos({ alActualizarCatalogo }: Props) {
         esEdicion
       );
       setModalAbierto(false);
-      await refrescar();
+      refrescar();
     } catch (err) {
       setErrorModal(
         err instanceof Error ? err.message : "No se pudo guardar el juego."
@@ -182,7 +169,7 @@ function MantenedorJuegos({ alActualizarCatalogo }: Props) {
     if (confirm(`¿Seguro que deseas eliminar "${juego.nombre}"?`)) {
       try {
         await eliminarJuegoApi(juego.id);
-        await refrescar();
+        refrescar();
       } catch (err) {
         setErrorLista(
           err instanceof Error ? err.message : "No se pudo eliminar el juego."
@@ -230,7 +217,7 @@ function MantenedorJuegos({ alActualizarCatalogo }: Props) {
             <div className="col-12 col-md-6">
               <input
                 type="text"
-                className="form-control form-control-sm bg-dark text-white border-secondary"
+                className="form-control form-control-sm"
                 placeholder="Buscar juego por nombre o código..."
                 value={busqueda}
                 onChange={(e) => setBusqueda(e.target.value)}
@@ -378,7 +365,7 @@ function MantenedorJuegos({ alActualizarCatalogo }: Props) {
                       </label>
                       <input
                         type="text"
-                        className="form-control bg-dark text-white border-secondary"
+                        className="form-control"
                         placeholder="Ej: CP2099"
                         maxLength={10}
                         value={codigo}
@@ -393,7 +380,7 @@ function MantenedorJuegos({ alActualizarCatalogo }: Props) {
                       </label>
                       <input
                         type="text"
-                        className="form-control bg-dark text-white border-secondary"
+                        className="form-control"
                         placeholder="Ej: Cyberpunk 2099"
                         maxLength={100}
                         value={nombre}
@@ -407,7 +394,7 @@ function MantenedorJuegos({ alActualizarCatalogo }: Props) {
                         Categoría:
                       </label>
                       <select
-                        className="form-select bg-dark text-white border-secondary"
+                        className="form-select"
                         value={categoria}
                         onChange={(e) => setCategoria(e.target.value)}
                         required
@@ -430,7 +417,7 @@ function MantenedorJuegos({ alActualizarCatalogo }: Props) {
                       </label>
                       <input
                         type="number"
-                        className="form-control bg-dark text-white border-secondary"
+                        className="form-control"
                         placeholder="19990"
                         min="1"
                         value={precio}
@@ -445,7 +432,7 @@ function MantenedorJuegos({ alActualizarCatalogo }: Props) {
                       </label>
                       <input
                         type="number"
-                        className="form-control bg-dark text-white border-secondary"
+                        className="form-control"
                         placeholder="10"
                         min="0"
                         step="1"
@@ -464,7 +451,7 @@ function MantenedorJuegos({ alActualizarCatalogo }: Props) {
                       </label>
                       <input
                         type="number"
-                        className="form-control bg-dark text-white border-secondary"
+                        className="form-control"
                         placeholder="3"
                         min="0"
                         step="1"
@@ -478,7 +465,7 @@ function MantenedorJuegos({ alActualizarCatalogo }: Props) {
                         Descripción:
                       </label>
                       <textarea
-                        className="form-control bg-dark text-white border-secondary"
+                        className="form-control"
                         rows={3}
                         placeholder="Breve reseña del videojuego..."
                         value={descripcion}
@@ -495,13 +482,13 @@ function MantenedorJuegos({ alActualizarCatalogo }: Props) {
                       </label>
                       <input
                         type="file"
-                        className="form-control bg-dark text-white border-secondary"
+                        className="form-control"
                         accept="image/*"
                         onChange={manejarArchivo}
                       />
                       <input
                         type="text"
-                        className="form-control form-control-sm mt-2 bg-dark text-white border-secondary"
+                        className="form-control form-control-sm mt-2"
                         placeholder="O pega el link de la imagen"
                         value={imagenUrl}
                         onChange={(e) => {

@@ -127,8 +127,8 @@ function Registro() {
   };
 
   return (
-    <main
-      className="container my-5 d-flex justify-content-center align-items-center"
+    <section
+      className="my-5 d-flex justify-content-center align-items-center"
       style={{ minHeight: "60vh" }}
     >
       <div className="col-md-8 col-lg-6">
@@ -138,7 +138,7 @@ function Registro() {
               src="/Assets/logo.png"
               alt="Logo Vapro"
               width="80"
-              className="logo-icono mb-3"
+              className="mb-3"
             />
             <h2 className="fw-bold text-white">Crear Cuenta</h2>
             <p className="text-white-50">
@@ -394,7 +394,7 @@ function Registro() {
           </form>
         </div>
       </div>
-    </main>
+    </section>
   );
 }
 

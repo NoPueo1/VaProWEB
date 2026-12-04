@@ -12,11 +12,11 @@ interface Props {
 function TarjetaJuego({ juego, alComprar, alSeleccionar }: Props) {
   return (
     <div className="col">
-      <div className="card h-100 game-card bg-dark text-white border-0">
+      <div className="card h-100 game-card">
         <div
           role="button"
           tabIndex={0}
-          onClick={() => alSeleccionar && alSeleccionar(juego)}
+          onClick={() => alSeleccionar?.(juego)}
           style={{ cursor: "pointer" }}
         >
           <img
@@ -34,7 +34,7 @@ function TarjetaJuego({ juego, alComprar, alSeleccionar }: Props) {
             className="card-title fw-bold text-truncate mb-2"
             role="button"
             style={{ cursor: "pointer" }}
-            onClick={() => alSeleccionar && alSeleccionar(juego)}
+            onClick={() => alSeleccionar?.(juego)}
           >
             {juego.nombre}
           </h6>
@@ -54,7 +54,7 @@ function TarjetaJuego({ juego, alComprar, alSeleccionar }: Props) {
             </span>
             <Boton
               clase="btn btn-sm btn-morado px-3"
-              alHacerClick={() => alComprar && alComprar(juego)}
+              alHacerClick={() => alComprar?.(juego)}
             >
               Comprar
             </Boton>

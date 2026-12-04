@@ -30,7 +30,7 @@ function Catalogo({ juegos, cargando = false, alComprar, alSeleccionar }: Props)
         </h3>
         <div className="d-flex align-items-center gap-2">
           <select
-            className="form-select form-select-sm bg-dark text-white border-secondary"
+            className="form-select form-select-sm"
             aria-label="Filtrar por categoría"
             value={categoriaActiva}
             onChange={(e) => setCategoriaActiva(e.target.value)}

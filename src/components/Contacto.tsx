@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
+import Alerta from "./Alerta";
 import Boton from "./Boton";
 
 function Contacto() {
@@ -19,7 +20,7 @@ function Contacto() {
   };
 
   return (
-    <main className="container my-5">
+    <section className="my-5">
       <div className="text-center mb-5">
         <h1 className="display-4 fw-bold text-white">Contáctanos</h1>
         <p className="lead text-white-50">
@@ -66,14 +67,9 @@ function Contacto() {
             <h3 className="fw-bold text-white mb-4">Envíanos un mensaje</h3>
 
             {enviado && (
-              <div className="alert alert-success alert-dismissible fade show mb-4">
+              <Alerta tipo="success" alCerrar={() => setEnviado(false)}>
                 Mensaje enviado con éxito. Responderemos a la brevedad.
-                <button
-                  type="button"
-                  className="btn-close"
-                  onClick={() => setEnviado(false)}
-                />
-              </div>
+              </Alerta>
             )}
 
             <form onSubmit={manejarEnvio}>
@@ -156,7 +152,7 @@ function Contacto() {
           </div>
         </div>
       </div>
-    </main>
+    </section>
   );
 }
 

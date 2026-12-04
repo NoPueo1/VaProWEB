@@ -34,7 +34,7 @@ function Carrusel({ juegosDestacados, alSeleccionar }: Props) {
             key={juego.id}
             className={`carousel-item ${index === 0 ? "active" : ""}`}
             style={{ cursor: "pointer" }}
-            onClick={() => alSeleccionar && alSeleccionar(juego)}
+            onClick={() => alSeleccionar?.(juego)}
           >
             <img
               src={juego.imagen}

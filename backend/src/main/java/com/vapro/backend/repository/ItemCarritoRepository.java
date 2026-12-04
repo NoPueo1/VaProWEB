@@ -14,7 +14,6 @@ import com.vapro.backend.model.Usuario;
 public interface ItemCarritoRepository extends JpaRepository<ItemCarrito, Long> {
     List<ItemCarrito> findByUsuarioOrderByIdAsc(Usuario usuario);
     Optional<ItemCarrito> findByUsuarioAndJuego(Usuario usuario, Juego juego);
-    void deleteByUsuario(Usuario usuario);
     void deleteByUsuarioId(Long usuarioId);
     void deleteByJuegoId(Long juegoId);
 }

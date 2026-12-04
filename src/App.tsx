@@ -38,6 +38,7 @@ function App() {
   const [juegos, setJuegos] = useState<Juego[]>([]);
   const [cargandoJuegos, setCargandoJuegos] = useState<boolean>(true);
   const [errorJuegos, setErrorJuegos] = useState<string | null>(null);
+  const [recargaCatalogo, setRecargaCatalogo] = useState<number>(0);
   const [carrito, setCarrito] = useState<ItemCarrito[]>([]);
   const [carritoAbierto, setCarritoAbierto] = useState<boolean>(false);
   const [juegoSeleccionado, setJuegoSeleccionado] = useState<Juego | null>(null);
@@ -56,22 +57,6 @@ function App() {
     },
     []
   );
-
-  const refrescarCatalogo = useCallback(async () => {
-    try {
-      const lista = await obtenerJuegosApi();
-      setJuegos(lista);
-      setErrorJuegos(null);
-    } catch (err) {
-      setErrorJuegos(
-        err instanceof Error
-          ? err.message
-          : "No se pudo cargar el catálogo desde la base de datos."
-      );
-    } finally {
-      setCargandoJuegos(false);
-    }
-  }, []);
 
   useEffect(() => {
     let activo = true;
@@ -97,7 +82,7 @@ function App() {
     return () => {
       activo = false;
     };
-  }, []);
+  }, [recargaCatalogo]);
 
   useEffect(() => {
     if (!usuarioActual) return;
@@ -180,7 +165,7 @@ function App() {
       await finalizarCompraApi();
       setCarrito([]);
       setCarritoAbierto(false);
-      await refrescarCatalogo();
+      setRecargaCatalogo((v) => v + 1);
       mostrarAlerta(
         "success",
         `¡Compra exitosa, ${usuarioActual?.nombre ?? ""}! Tus juegos ya están disponibles.`
@@ -207,7 +192,6 @@ function App() {
   };
 
   const totalUnidadesCarrito = cantidadTotalCarrito(carrito);
-  const juegosDestacados = juegos.slice(0, 3);
 
   return (
     <div className="d-flex flex-column min-vh-100">
@@ -239,7 +223,6 @@ function App() {
             element={
               <Inicio
                 juegos={juegos}
-                juegosDestacados={juegosDestacados}
                 cargando={cargandoJuegos}
                 alComprar={(j) => void agregarJuegoAlCarrito(j, 1)}
                 alSeleccionar={(j) => setJuegoSeleccionado(j)}
@@ -274,7 +257,7 @@ function App() {
               <AdminPanel
                 usuarioActual={usuarioActual}
                 alCerrarSesion={manejarCerrarSesion}
-                alActualizarCatalogo={() => void refrescarCatalogo()}
+                alActualizarCatalogo={() => setRecargaCatalogo((v) => v + 1)}
               />
             }
           />

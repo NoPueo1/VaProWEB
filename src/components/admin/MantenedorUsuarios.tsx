@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import type { FormEvent } from "react";
 import {
   obtenerUsuariosApi,
@@ -19,6 +19,7 @@ function MantenedorUsuarios() {
   const [usuarios, setUsuarios] = useState<Usuario[]>([]);
   const [cargando, setCargando] = useState(true);
   const [errorLista, setErrorLista] = useState<string | null>(null);
+  const [recarga, setRecarga] = useState(0);
   const [busqueda, setBusqueda] = useState("");
 
   const [modalAbierto, setModalAbierto] = useState(false);
@@ -36,20 +37,6 @@ function MantenedorUsuarios() {
   const [region, setRegion] = useState("");
   const [comuna, setComuna] = useState("");
   const [direccion, setDireccion] = useState("");
-
-  const cargarUsuarios = useCallback(async () => {
-    try {
-      const lista = await obtenerUsuariosApi();
-      setUsuarios(lista);
-      setErrorLista(null);
-    } catch (err) {
-      setErrorLista(
-        err instanceof Error ? err.message : "Error al cargar los usuarios."
-      );
-    } finally {
-      setCargando(false);
-    }
-  }, []);
 
   useEffect(() => {
     let activo = true;
@@ -73,7 +60,7 @@ function MantenedorUsuarios() {
     return () => {
       activo = false;
     };
-  }, []);
+  }, [recarga]);
 
   const comunasDisponibles =
     REGIONES_CHILE.find((r) => r.id === region)?.comunas || [];
@@ -188,7 +175,7 @@ function MantenedorUsuarios() {
         esEdicion
       );
       setModalAbierto(false);
-      await cargarUsuarios();
+      setRecarga((v) => v + 1);
     } catch (err) {
       setErrorModal(
         err instanceof Error ? err.message : "No se pudo guardar el usuario."
@@ -205,7 +192,7 @@ function MantenedorUsuarios() {
     ) {
       try {
         await eliminarUsuarioApi(u.id);
-        await cargarUsuarios();
+        setRecarga((v) => v + 1);
       } catch (err) {
         setErrorLista(
           err instanceof Error ? err.message : "No se pudo eliminar el usuario."
@@ -255,7 +242,7 @@ function MantenedorUsuarios() {
             <div className="col-12 col-md-6">
               <input
                 type="text"
-                className="form-control form-control-sm bg-dark text-white border-secondary"
+                className="form-control form-control-sm"
                 placeholder="Buscar por RUN, nombre, apellido o correo..."
                 value={busqueda}
                 onChange={(e) => setBusqueda(e.target.value)}
@@ -393,7 +380,7 @@ function MantenedorUsuarios() {
                       </label>
                       <input
                         type="text"
-                        className="form-control bg-dark text-white border-secondary"
+                        className="form-control"
                         placeholder="Ej: 19011022K"
                         maxLength={9}
                         value={run}
@@ -411,7 +398,7 @@ function MantenedorUsuarios() {
                         Rol:
                       </label>
                       <select
-                        className="form-select bg-dark text-white border-secondary"
+                        className="form-select"
                         value={rol}
                         onChange={(e) => setRol(e.target.value)}
                         required
@@ -428,7 +415,7 @@ function MantenedorUsuarios() {
                       </label>
                       <input
                         type="text"
-                        className="form-control bg-dark text-white border-secondary"
+                        className="form-control"
                         placeholder="Ej: Carlos"
                         maxLength={50}
                         value={nombre}
@@ -443,7 +430,7 @@ function MantenedorUsuarios() {
                       </label>
                       <input
                         type="text"
-                        className="form-control bg-dark text-white border-secondary"
+                        className="form-control"
                         placeholder="Ej: Pérez González"
                         maxLength={100}
                         value={apellidos}
@@ -458,7 +445,7 @@ function MantenedorUsuarios() {
                       </label>
                       <input
                         type="email"
-                        className="form-control bg-dark text-white border-secondary"
+                        className="form-control"
                         placeholder="usuario@duoc.cl"
                         maxLength={100}
                         value={correo}
@@ -481,7 +468,7 @@ function MantenedorUsuarios() {
                       </label>
                       <input
                         type="password"
-                        className="form-control bg-dark text-white border-secondary"
+                        className="form-control"
                         placeholder="4 a 10 caracteres"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
@@ -495,7 +482,7 @@ function MantenedorUsuarios() {
                       </label>
                       <input
                         type="date"
-                        className="form-control bg-dark text-white border-secondary"
+                        className="form-control"
                         value={fecha}
                         onChange={(e) => setFecha(e.target.value)}
                       />
@@ -506,7 +493,7 @@ function MantenedorUsuarios() {
                         Región:
                       </label>
                       <select
-                        className="form-select bg-dark text-white border-secondary"
+                        className="form-select"
                         value={region}
                         onChange={(e) => {
                           setRegion(e.target.value);
@@ -528,7 +515,7 @@ function MantenedorUsuarios() {
                         Comuna:
                       </label>
                       <select
-                        className="form-select bg-dark text-white border-secondary"
+                        className="form-select"
                         value={comuna}
                         onChange={(e) => setComuna(e.target.value)}
                         disabled={!region}
@@ -553,7 +540,7 @@ function MantenedorUsuarios() {
                       </label>
                       <input
                         type="text"
-                        className="form-control bg-dark text-white border-secondary"
+                        className="form-control"
                         placeholder="Av. Providencia 1200"
                         value={direccion}
                         onChange={(e) => setDireccion(e.target.value)}

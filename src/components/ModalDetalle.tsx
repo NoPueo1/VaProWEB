@@ -137,7 +137,7 @@ function ModalDetalle({ juego, alCerrar, alComprar, alIrCarrito }: Props) {
                       <input
                         type="number"
                         id="modal-cantidad"
-                        className="form-control text-center fw-bold bg-dark text-white border-secondary"
+                        className="form-control text-center fw-bold"
                         value={cantidad}
                         min={1}
                         max={Math.max(1, Math.min(10, juego.stock))}

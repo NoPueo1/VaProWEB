@@ -3,7 +3,6 @@ import { Routes, Route, useNavigate } from "react-router-dom";
 import Navbar from "./components/Navbar";
 import Inicio from "./components/Inicio";
 import Catalogo from "./components/Catalogo";
-import Categorias from "./components/Categorias";
 import Ofertas from "./components/Ofertas";
 import Checkout from "./components/Checkout";
 import SobreNosotros from "./components/SobreNosotros";
@@ -196,7 +195,7 @@ function App() {
     setRecargaCatalogo((v) => v + 1);
     mostrarAlerta(
       "success",
-      `¡Compra #${boleta.numeroOrden} registrada exitosamente en PostgreSQL!`
+      `¡Compra #${boleta.numeroOrden} registrada exitosamente!`
     );
     return boleta;
   };
@@ -259,17 +258,6 @@ function App() {
             path="/productos"
             element={
               <Catalogo
-                juegos={juegos}
-                cargando={cargandoJuegos}
-                alComprar={(j) => void agregarJuegoAlCarrito(j, 1)}
-                alSeleccionar={(j) => setJuegoSeleccionado(j)}
-              />
-            }
-          />
-          <Route
-            path="/categorias"
-            element={
-              <Categorias
                 juegos={juegos}
                 cargando={cargandoJuegos}
                 alComprar={(j) => void agregarJuegoAlCarrito(j, 1)}

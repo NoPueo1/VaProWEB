@@ -66,7 +66,7 @@ class ItemCarritoServiceTest {
                 "Cyberpunk 2099",
                 "RPG",
                 29990,
-                20,
+                39990,
                 10,
                 3,
                 "Acción",

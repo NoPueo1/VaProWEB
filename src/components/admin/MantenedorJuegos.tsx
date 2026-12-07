@@ -2,13 +2,11 @@ import { useState, useEffect } from "react";
 import type { FormEvent, ChangeEvent } from "react";
 import {
   obtenerJuegosApi,
-  obtenerCategoriasApi,
   guardarJuegoApi,
   eliminarJuegoApi,
-  type Categoria,
   type Juego,
 } from "../../services/api";
-import { formatoPesos } from "../../services/validations";
+import { formatoPesos, porcentajeDescuento } from "../../services/validations";
 import Insignia from "../Insignia";
 
 interface Props {
@@ -16,7 +14,7 @@ interface Props {
   soloLectura?: boolean;
 }
 
-const CATEGORIAS_RESPALDO = [
+const CATEGORIAS_DISPONIBLES = [
   "Acción",
   "Aventura",
   "Horror",
@@ -30,7 +28,6 @@ const CATEGORIAS_RESPALDO = [
 
 function MantenedorJuegos({ alActualizarCatalogo, soloLectura = false }: Props) {
   const [juegos, setJuegos] = useState<Juego[]>([]);
-  const [categoriasBd, setCategoriasBd] = useState<Categoria[]>([]);
   const [cargando, setCargando] = useState(true);
   const [errorLista, setErrorLista] = useState<string | null>(null);
   const [recarga, setRecarga] = useState(0);
@@ -48,7 +45,6 @@ function MantenedorJuegos({ alActualizarCatalogo, soloLectura = false }: Props) 
   const [categoria, setCategoria] = useState("Acción");
   const [descripcion, setDescripcion] = useState("");
   const [precio, setPrecio] = useState<string>("");
-  const [descuento, setDescuento] = useState<string>("0");
   const [stock, setStock] = useState<string>("10");
   const [stockCritico, setStockCritico] = useState<string>("3");
   const [imagen, setImagen] = useState("/Assets/logo.png");
@@ -58,11 +54,10 @@ function MantenedorJuegos({ alActualizarCatalogo, soloLectura = false }: Props) 
 
   useEffect(() => {
     let activo = true;
-    Promise.all([obtenerJuegosApi(), obtenerCategoriasApi().catch(() => [])])
-      .then(([listaJuegos, listaCats]) => {
+    obtenerJuegosApi()
+      .then((listaJuegos) => {
         if (activo) {
           setJuegos(listaJuegos);
-          setCategoriasBd(listaCats);
           setErrorLista(null);
         }
       })
@@ -81,11 +76,6 @@ function MantenedorJuegos({ alActualizarCatalogo, soloLectura = false }: Props) 
     };
   }, [recarga]);
 
-  const opcionesCategorias =
-    categoriasBd.length > 0
-      ? categoriasBd.map((c) => c.nombre)
-      : CATEGORIAS_RESPALDO;
-
   const refrescar = () => {
     setRecarga((v) => v + 1);
     alActualizarCatalogo();
@@ -97,10 +87,9 @@ function MantenedorJuegos({ alActualizarCatalogo, soloLectura = false }: Props) 
     setId(undefined);
     setCodigo("");
     setNombre("");
-    setCategoria(opcionesCategorias[0] || "Acción");
+    setCategoria("Acción");
     setDescripcion("");
     setPrecio("");
-    setDescuento("0");
     setStock("10");
     setStockCritico("3");
     setImagen("/Assets/logo.png");
@@ -116,10 +105,9 @@ function MantenedorJuegos({ alActualizarCatalogo, soloLectura = false }: Props) 
     setId(juego.id);
     setCodigo(juego.codigo);
     setNombre(juego.nombre);
-    setCategoria(juego.categoria || opcionesCategorias[0] || "Acción");
+    setCategoria(juego.categoria || "Acción");
     setDescripcion(juego.descripcion || "");
     setPrecio(String(juego.precio));
-    setDescuento(String(juego.descuento ?? 0));
     setStock(String(juego.stock));
     setStockCritico(String(juego.stockCritico ?? 0));
     setImagen(juego.imagen || "/Assets/logo.png");
@@ -153,7 +141,6 @@ function MantenedorJuegos({ alActualizarCatalogo, soloLectura = false }: Props) 
     const precioStr = String(precio).trim();
     const stockStr = String(stock).trim();
     const stockCriticoStr = String(stockCritico).trim();
-    const descuentoStr = String(descuento).trim();
 
     if (codigoTrim.length < 3) {
       setErrorModal(
@@ -205,17 +192,6 @@ function MantenedorJuegos({ alActualizarCatalogo, soloLectura = false }: Props) 
       return;
     }
 
-    const descuentoNum = descuentoStr === "" ? 0 : Number(descuentoStr);
-    if (
-      Number.isNaN(descuentoNum) ||
-      !Number.isInteger(descuentoNum) ||
-      descuentoNum < 0 ||
-      descuentoNum > 90
-    ) {
-      setErrorModal("El descuento debe ser un entero entre 0 y 90.");
-      return;
-    }
-
     if (!categoria) {
       setErrorModal("Debes seleccionar una categoría.");
       return;
@@ -238,7 +214,6 @@ function MantenedorJuegos({ alActualizarCatalogo, soloLectura = false }: Props) 
           nombre: nombreTrim,
           descripcion: descTrim,
           precio: precioNum,
-          descuento: descuentoNum,
           stock: stockNum,
           stockCritico: stockCriticoNum,
           categoria,
@@ -385,6 +360,7 @@ function MantenedorJuegos({ alActualizarCatalogo, soloLectura = false }: Props) 
                 ) : (
                   juegosFiltrados.map((j) => {
                     const esCritico = j.stock <= j.stockCritico;
+                    const pct = porcentajeDescuento(j.precio, j.precioNormal);
                     return (
                       <tr key={j.id}>
                         <td style={{ width: "60px" }}>
@@ -405,9 +381,9 @@ function MantenedorJuegos({ alActualizarCatalogo, soloLectura = false }: Props) 
                         </td>
                         <td>
                           <strong className="text-white">{j.nombre}</strong>
-                          {j.descuento > 0 && (
+                          {pct > 0 && (
                             <Insignia clase="badge bg-success ms-2">
-                              -{j.descuento}%
+                              -{pct}%
                             </Insignia>
                           )}
                         </td>
@@ -511,21 +487,23 @@ function MantenedorJuegos({ alActualizarCatalogo, soloLectura = false }: Props) 
                     </p>
                     <ul className="list-unstyled small text-white-50 mb-0">
                       <li className="mb-1">
-                        <strong className="text-light">Precio:</strong>{" "}
+                        <strong className="text-light">Precio actual:</strong>{" "}
                         <span className="text-warning fw-bold">
                           {formatoPesos(juegoDetalle.precio)}
                         </span>
                       </li>
-                      <li className="mb-1">
-                        <strong className="text-light">Descuento activo:</strong>{" "}
-                        {juegoDetalle.descuento}%
-                      </li>
+                      {juegoDetalle.precioNormal > juegoDetalle.precio && (
+                        <li className="mb-1">
+                          <strong className="text-light">Precio normal:</strong>{" "}
+                          {formatoPesos(juegoDetalle.precioNormal)}
+                        </li>
+                      )}
                       <li className="mb-1">
                         <strong className="text-light">Stock actual:</strong>{" "}
                         {juegoDetalle.stock} unidades
                       </li>
                       <li>
-                        <strong className="text-light">Umbral Stock Crítico:</strong>{" "}
+                        <strong className="text-light">Stock crítico:</strong>{" "}
                         {juegoDetalle.stockCritico} unidades
                         {juegoDetalle.stock <= juegoDetalle.stockCritico && (
                           <span className="badge bg-danger ms-2">
@@ -624,7 +602,7 @@ function MantenedorJuegos({ alActualizarCatalogo, soloLectura = false }: Props) 
                       />
                     </div>
 
-                    <div className="col-12 col-md-4">
+                    <div className="col-12 col-md-6">
                       <label
                         htmlFor="juego-categoria"
                         className="form-label text-light fw-bold"
@@ -638,7 +616,7 @@ function MantenedorJuegos({ alActualizarCatalogo, soloLectura = false }: Props) 
                         onChange={(e) => setCategoria(e.target.value)}
                         required
                       >
-                        {opcionesCategorias.map((cat) => (
+                        {CATEGORIAS_DISPONIBLES.map((cat) => (
                           <option key={cat} value={cat}>
                             {cat}
                           </option>
@@ -646,7 +624,7 @@ function MantenedorJuegos({ alActualizarCatalogo, soloLectura = false }: Props) 
                       </select>
                     </div>
 
-                    <div className="col-12 col-md-4">
+                    <div className="col-12 col-md-6">
                       <label
                         htmlFor="juego-precio"
                         className="form-label text-light fw-bold"
@@ -662,26 +640,6 @@ function MantenedorJuegos({ alActualizarCatalogo, soloLectura = false }: Props) 
                         value={precio}
                         onChange={(e) => setPrecio(e.target.value)}
                         required
-                      />
-                    </div>
-
-                    <div className="col-12 col-md-4">
-                      <label
-                        htmlFor="juego-descuento"
-                        className="form-label text-light fw-bold"
-                      >
-                        % Oferta (opcional)
-                      </label>
-                      <input
-                        id="juego-descuento"
-                        type="number"
-                        className="form-control"
-                        placeholder="0"
-                        min="0"
-                        max="90"
-                        step="1"
-                        value={descuento}
-                        onChange={(e) => setDescuento(e.target.value)}
                       />
                     </div>
 

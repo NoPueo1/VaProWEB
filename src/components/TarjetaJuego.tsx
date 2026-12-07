@@ -1,5 +1,5 @@
 import type { Juego } from "../services/api";
-import { calcularPrecioOriginal, formatoPesos } from "../services/validations";
+import { formatoPesos, porcentajeDescuento } from "../services/validations";
 import Boton from "./Boton";
 import Insignia from "./Insignia";
 
@@ -11,8 +11,8 @@ interface Props {
 
 function TarjetaJuego({ juego, alComprar, alSeleccionar }: Props) {
   const agotado = juego.stock <= 0;
-  const tieneDescuento = juego.descuento > 0 && juego.precio > 0;
-  const precioAntes = calcularPrecioOriginal(juego.precio, juego.descuento);
+  const pctOferta = porcentajeDescuento(juego.precio, juego.precioNormal);
+  const tieneDescuento = pctOferta > 0;
 
   return (
     <div className="col">
@@ -41,7 +41,7 @@ function TarjetaJuego({ juego, alComprar, alSeleccionar }: Props) {
           />
           {tieneDescuento && (
             <span className="badge bg-success position-absolute top-0 end-0 m-2">
-              -{juego.descuento}%
+              -{pctOferta}%
             </span>
           )}
           {juego.precio === 0 && (
@@ -80,7 +80,7 @@ function TarjetaJuego({ juego, alComprar, alSeleccionar }: Props) {
             <div>
               {tieneDescuento && (
                 <small className="text-white-50 text-decoration-line-through d-block">
-                  {formatoPesos(precioAntes)}
+                  {formatoPesos(juego.precioNormal)}
                 </small>
               )}
               <span

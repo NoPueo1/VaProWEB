@@ -74,22 +74,23 @@ public class JuegoService {
             throw new IllegalArgumentException("La categoría del juego es obligatoria.");
         }
 
-        int descuento = juego.getDescuento();
-        if (descuento < 0 || descuento > 90) {
-            throw new IllegalArgumentException("El porcentaje de descuento debe estar entre 0 y 90.");
-        }
-
         int stockCritico = (juego.getStockCritico() == null) ? 0 : juego.getStockCritico();
         if (stockCritico < 0) {
             throw new IllegalArgumentException("El stock crítico no puede ser negativo.");
         }
+
+        int precioActual = juego.getPrecio();
+        Integer normalRecibido = juego.getPrecioNormal();
+        int precioNormalFinal = (precioActual == 0 || normalRecibido == null || normalRecibido < precioActual)
+                ? precioActual
+                : normalRecibido;
 
         String imagenFinal = imagen.isEmpty() ? IMAGEN_POR_DEFECTO : imagen;
 
         juego.setCodigo(codigo);
         juego.setNombre(nombre);
         juego.setDescripcion(descripcion);
-        juego.setDescuento(descuento);
+        juego.setPrecioNormal(precioNormalFinal);
         juego.setStockCritico(stockCritico);
         juego.setCategoria(categoria);
         juego.setImagen(imagenFinal);
@@ -132,17 +133,22 @@ public class JuegoService {
             juego.setDescripcion(nuevaDesc);
         }
         if (nuevosDatos.getPrecio() != null) {
-            if (nuevosDatos.getPrecio() < 0) {
+            int nuevoPrecio = nuevosDatos.getPrecio();
+            if (nuevoPrecio < 0) {
                 throw new IllegalArgumentException("El precio del juego no puede ser negativo.");
             }
-            juego.setPrecio(nuevosDatos.getPrecio());
-        }
-        int nuevoDescuento = nuevosDatos.getDescuento();
-        if (nuevoDescuento < 0 || nuevoDescuento > 90) {
-            throw new IllegalArgumentException("El porcentaje de descuento debe estar entre 0 y 90.");
-        }
-        juego.setDescuento(nuevoDescuento);
+            int precioAnterior = juego.getPrecio();
+            int baseNormal = Math.max(juego.getPrecioNormal(), precioAnterior);
 
+            if (nuevoPrecio == 0 || nuevoPrecio > precioAnterior) {
+                // Si sube el precio (o pasa a gratis), deja de figurar con rebaja anterior
+                juego.setPrecioNormal(nuevoPrecio);
+            } else if (nuevoPrecio < precioAnterior) {
+                // Si baja el precio, conserva el precio normal más alto como referencia de oferta
+                juego.setPrecioNormal(baseNormal);
+            }
+            juego.setPrecio(nuevoPrecio);
+        }
         if (nuevosDatos.getStock() != null) {
             if (nuevosDatos.getStock() < 0) {
                 throw new IllegalArgumentException("El stock no puede ser negativo.");

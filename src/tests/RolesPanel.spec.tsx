@@ -10,7 +10,6 @@ vi.mock("../services/api", async () => {
   return {
     ...actual,
     obtenerJuegosApi: vi.fn().mockResolvedValue([]),
-    obtenerCategoriasApi: vi.fn().mockResolvedValue([]),
     obtenerBoletasApi: vi.fn().mockResolvedValue([]),
     obtenerUsuariosApi: vi.fn().mockResolvedValue([]),
   };
@@ -34,8 +33,8 @@ const usuarioAdmin: Usuario = {
   roles: ["ROLE_ADMIN"],
 };
 
-describe("Restricciones de Acceso según Roles en el Panel (Anexo 1)", () => {
-  it("Vendedor solo visualiza Productos y Órdenes / Boletas, ocultando Usuarios, Categorías y Dashboard", async () => {
+describe("Restricciones de Acceso según Roles en el Panel", () => {
+  it("Vendedor solo visualiza Productos y Órdenes / Boletas, ocultando Usuarios e Inicio Panel", async () => {
     render(
       <MemoryRouter>
         <AdminPanel
@@ -56,7 +55,7 @@ describe("Restricciones de Acceso según Roles en el Panel (Anexo 1)", () => {
       screen.queryByRole("button", { name: "Usuarios" })
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Categorías" })
+      screen.queryByRole("button", { name: "Inicio Panel" })
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "+ Agregar Nuevo Juego" })
@@ -77,10 +76,9 @@ describe("Restricciones de Acceso según Roles en el Panel (Anexo 1)", () => {
     expect(
       await screen.findByText("Panel de Administración")
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Dashboard" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Inicio Panel" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Órdenes / Boletas" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Productos" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Categorías" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Usuarios" })).toBeInTheDocument();
   });
 });

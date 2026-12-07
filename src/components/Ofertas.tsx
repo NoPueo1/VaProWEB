@@ -10,17 +10,15 @@ interface Props {
 
 function Ofertas({ juegos, cargando = false, alComprar, alSeleccionar }: Props) {
   const juegosEnOferta = juegos.filter(
-    (j) => j.descuento > 0 || j.precio === 0
+    (j) => (j.precio > 0 && j.precio < j.precioNormal) || j.precio === 0
   );
 
   return (
     <section className="my-5">
       <div className="mb-4 border-bottom pb-3">
-        <h1 className="display-5 fw-bold text-white mb-2">
-          Ofertas Especiales y Free to Play
-        </h1>
+        <h1 className="display-5 fw-bold text-white mb-2">Ofertas</h1>
         <p className="text-white-50 mb-0">
-          Aprovecha descuentos exclusivos y títulos gratuitos disponibles por tiempo limitado en VaPro.
+          Juegos con precio rebajado y títulos gratuitos disponibles en el catálogo.
         </p>
       </div>
 

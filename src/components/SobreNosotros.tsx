@@ -77,24 +77,6 @@ function SobreNosotros() {
         </div>
       </div>
 
-      <section className="card card-admin p-4 p-md-5 rounded-3 mb-5">
-        <h3 className="text-white fw-bold mb-3 border-bottom pb-2">
-          Presentación de la Experiencia Gamer
-        </h3>
-        <p className="text-white-50 mb-3">
-          Conoce el estándar visual de nueva generación que impulsa los lanzamientos disponibles en VaPro Store.
-        </p>
-        <div className="ratio ratio-16x9 rounded overflow-hidden border border-secondary">
-          <iframe
-            src="https://www.youtube-nocookie.com/embed/qIcTM8WXFjk"
-            title="Video destacado VaPro Store"
-            loading="lazy"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-            allowFullScreen
-          />
-        </div>
-      </section>
-
       <section className="mb-5">
         <h3 className="text-white fw-bold mb-4 border-bottom pb-2">
           Equipo de Desarrollo

@@ -13,10 +13,6 @@ export const PAGINAS: Pagina[] = [
     ruta: "/productos",
   },
   {
-    nombre: "Categorías",
-    ruta: "/categorias",
-  },
-  {
     nombre: "Ofertas",
     ruta: "/ofertas",
   },

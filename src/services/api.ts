@@ -4,19 +4,13 @@ export interface Juego {
   nombre: string;
   descripcion: string;
   precio: number;
-  descuento: number;
+  precioNormal: number;
   stock: number;
   stockCritico: number;
   categoria: string;
   imagen: string;
   gameplay: string;
   etiquetas: string[];
-}
-
-export interface Categoria {
-  id: number;
-  nombre: string;
-  descripcion: string;
 }
 
 export interface Usuario {
@@ -103,7 +97,7 @@ interface JuegoBackend {
   nombre: string;
   descripcion?: string;
   precio: number;
-  descuento?: number;
+  precioNormal?: number;
   stock: number;
   stockCritico?: number;
   categoria: string;
@@ -243,13 +237,16 @@ function mapJuego(j: JuegoBackend): Juego {
           .filter(Boolean)
       : [j.categoria || "General"];
 
+  const precio = Number(j.precio);
+  const precioNormal = Number(j.precioNormal ?? precio);
+
   return {
     id: Number(j.id),
     codigo: j.codigo,
     nombre: j.nombre,
     descripcion: j.descripcion || "",
-    precio: Number(j.precio),
-    descuento: Number(j.descuento ?? 0),
+    precio,
+    precioNormal: precioNormal > precio ? precioNormal : precio,
     stock: Number(j.stock),
     stockCritico: Number(j.stockCritico ?? 0),
     categoria: j.categoria,
@@ -277,8 +274,6 @@ function mapAuthResponse(res: AuthResponseBackend): SesionAuth {
   };
 }
 
-// --- Autenticación (/api/auth) ---
-
 export async function loginApi(correo: string, password: string): Promise<SesionAuth> {
   const res = await apiFetch<AuthResponseBackend>("/auth/login", {
     method: "POST",
@@ -297,15 +292,13 @@ export async function registrarApi(payload: RegisterPayload): Promise<SesionAuth
   return mapAuthResponse(res);
 }
 
-// --- Juegos (/api/juegos) ---
-
 export async function obtenerJuegosApi(): Promise<Juego[]> {
   const lista = await apiFetch<JuegoBackend[]>("/juegos");
   return lista.map(mapJuego);
 }
 
 export async function guardarJuegoApi(
-  juego: Omit<Juego, "id"> & { id?: number },
+  juego: Omit<Juego, "id" | "precioNormal"> & { id?: number },
   esEdicion: boolean
 ): Promise<Juego> {
   const body = {
@@ -313,7 +306,6 @@ export async function guardarJuegoApi(
     nombre: juego.nombre,
     descripcion: juego.descripcion,
     precio: Number(juego.precio),
-    descuento: Number(juego.descuento ?? 0),
     stock: Number(juego.stock),
     stockCritico: Number(juego.stockCritico ?? 0),
     categoria: juego.categoria,
@@ -336,39 +328,6 @@ export async function guardarJuegoApi(
 export async function eliminarJuegoApi(id: number): Promise<void> {
   await apiFetch<void>(`/juegos/${id}`, { method: "DELETE" }, true);
 }
-
-// --- Categorías (/api/categorias) ---
-
-export async function obtenerCategoriasApi(): Promise<Categoria[]> {
-  return apiFetch<Categoria[]>("/categorias");
-}
-
-export async function guardarCategoriaApi(
-  categoria: { id?: number; nombre: string; descripcion: string },
-  esEdicion: boolean
-): Promise<Categoria> {
-  const endpoint =
-    esEdicion && categoria.id ? `/categorias/${categoria.id}` : "/categorias";
-  const method = esEdicion && categoria.id ? "PUT" : "POST";
-
-  return apiFetch<Categoria>(
-    endpoint,
-    {
-      method,
-      body: JSON.stringify({
-        nombre: categoria.nombre,
-        descripcion: categoria.descripcion,
-      }),
-    },
-    true
-  );
-}
-
-export async function eliminarCategoriaApi(id: number): Promise<void> {
-  await apiFetch<void>(`/categorias/${id}`, { method: "DELETE" }, true);
-}
-
-// --- Usuarios (/api/usuarios) ---
 
 export async function obtenerUsuariosApi(): Promise<Usuario[]> {
   return apiFetch<Usuario[]>("/usuarios", {}, true);
@@ -394,8 +353,6 @@ export async function guardarUsuarioApi(
 export async function eliminarUsuarioApi(id: number): Promise<void> {
   await apiFetch<void>(`/usuarios/${id}`, { method: "DELETE" }, true);
 }
-
-// --- Carrito y Checkout (/api/carrito) ---
 
 export async function obtenerCarritoApi(): Promise<ItemCarrito[]> {
   return apiFetch<ItemCarrito[]>("/carrito", {}, true);
@@ -451,8 +408,6 @@ export async function finalizarCompraApi(payload: CheckoutPayload): Promise<Bole
 export function cantidadTotalCarrito(items: ItemCarrito[]): number {
   return items.reduce((acc, item) => acc + item.cantidad, 0);
 }
-
-// --- Boletas / Órdenes (/api/boletas) ---
 
 export async function obtenerBoletasApi(): Promise<Boleta[]> {
   return apiFetch<Boleta[]>("/boletas", {}, true);

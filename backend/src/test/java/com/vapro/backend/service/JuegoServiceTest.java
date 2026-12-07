@@ -6,6 +6,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.util.Optional;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -41,13 +43,30 @@ class JuegoServiceTest {
         Juego guardado = juegoService.guardar(nuevo);
 
         assertEquals(0, guardado.getPrecio());
+        assertEquals(0, guardado.getPrecioNormal());
         assertEquals("/Assets/logo.png", guardado.getImagen());
         assertEquals("Casual", guardado.getEtiquetas());
     }
 
     @Test
+    void alSubirPrecioDeUnaOfertaDejaDeEstarEnOferta() {
+        Juego oferta = new Juego("CF2026", "Coches Flipantes", "", 24990, 29990, 18, 4, "Carreras", "/img.png", "/img.png", "Carreras");
+        oferta.setId(10L);
+        when(juegoRepository.findById(10L)).thenReturn(Optional.of(oferta));
+        when(juegoRepository.save(any(Juego.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Juego edicion = new Juego();
+        edicion.setPrecio(44990);
+
+        Juego actualizado = juegoService.actualizar(10L, edicion);
+
+        assertEquals(44990, actualizado.getPrecio());
+        assertEquals(44990, actualizado.getPrecioNormal());
+    }
+
+    @Test
     void rechazaCodigoMenorATresCaracteres() {
-        Juego invalido = new Juego("AB", "Juego Corto", "", 1000, 0, 5, 1, "Acción", "", "", "");
+        Juego invalido = new Juego("AB", "Juego Corto", "", 1000, 1000, 5, 1, "Acción", "", "", "");
         assertThrows(IllegalArgumentException.class, () -> juegoService.guardar(invalido));
     }
 

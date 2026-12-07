@@ -10,7 +10,7 @@ const catalogoPrueba: Juego[] = [
     nombre: "Cyberpunk 2099",
     descripcion: "Mundo abierto.",
     precio: 29990,
-    descuento: 20,
+    precioNormal: 39990,
     stock: 10,
     stockCritico: 3,
     categoria: "Acción",
@@ -24,7 +24,7 @@ const catalogoPrueba: Juego[] = [
     nombre: "Fifa 3000",
     descripcion: "Fútbol.",
     precio: 59990,
-    descuento: 0,
+    precioNormal: 59990,
     stock: 20,
     stockCritico: 5,
     categoria: "Deportes",
@@ -38,7 +38,7 @@ const catalogoPrueba: Juego[] = [
     nombre: "Enter the Frontrooms",
     descripcion: "Terror gratuito.",
     precio: 0,
-    descuento: 0,
+    precioNormal: 0,
     stock: 8,
     stockCritico: 2,
     categoria: "Horror",
@@ -63,7 +63,7 @@ describe("Pruebas de Renderizado de Listas y Filtros (Catálogo y Ofertas)", () 
     expect(screen.getByText("Enter the Frontrooms")).toBeInTheDocument();
   });
 
-  it("filtra dinámicamente la lista al cambiar categoría o texto de búsqueda", () => {
+  it("filtra dinámicamente la lista al cambiar el desplegable de categoría", () => {
     render(
       <Catalogo
         juegos={catalogoPrueba}
@@ -80,7 +80,7 @@ describe("Pruebas de Renderizado de Listas y Filtros (Catálogo y Ofertas)", () 
     expect(screen.queryByText("Cyberpunk 2099")).not.toBeInTheDocument();
   });
 
-  it("Ofertas muestra únicamente juegos con descuento o gratuitos", () => {
+  it("Ofertas muestra únicamente juegos cuyo precio actual es menor al normal o gratuitos", () => {
     render(
       <Ofertas
         juegos={catalogoPrueba}

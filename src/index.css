@@ -256,16 +256,36 @@ footer .nav-link:hover {
   color: #6c5c82;
 }
 
-/* Tablas del panel: estructura de datos con filas alternadas y encabezados oscuros */
+.form-control:disabled,
+.form-select:disabled {
+  background-color: #190f28 !important;
+  border-color: #311a4d !important;
+  color: #b9aad0 !important;
+  opacity: 1;
+}
+
+.form-select option {
+  background-color: #130a21;
+  color: #ffffff;
+}
+
+/* Tablas del panel: celdas oscuras con alto contraste para Bootstrap 5.3 */
 .table-admin {
+  --bs-table-bg: #12091f;
+  --bs-table-color: #f0eaff;
+  --bs-table-striped-bg: #180d29;
+  --bs-table-striped-color: #ffffff;
+  --bs-table-hover-bg: #24133d;
+  --bs-table-hover-color: #ffffff;
+  --bs-table-border-color: #2b1542;
   border: 1px solid #381b54;
   font-size: 13px;
-  color: #ffffff !important;
-  background-color: #12091f;
+  color: #f0eaff !important;
+  background-color: #12091f !important;
 }
 
 .table-admin thead th {
-  background: linear-gradient(to bottom, #351a54 0%, #201035 100%);
+  background: linear-gradient(to bottom, #351a54 0%, #201035 100%) !important;
   color: #ffffff !important;
   border-bottom: 2px solid #4a2775;
   font-weight: bold;
@@ -278,16 +298,22 @@ footer .nav-link:hover {
 .table-admin td,
 .table-admin th {
   vertical-align: middle;
-  border-color: #2b1542;
+  border-color: #2b1542 !important;
   padding: 10px 12px;
 }
 
-.table-admin tbody tr:hover {
-  background-color: #211136 !important;
+.table-admin tbody td {
+  background-color: #12091f !important;
+  color: #f0eaff !important;
+}
+
+.table-admin tbody tr:hover td {
+  background-color: #24133d !important;
+  color: #ffffff !important;
 }
 
 .table-admin small {
-  color: #a395b8 !important;
+  color: #b8a8d4 !important;
 }
 
 /* Modales: ventanas emergentes oscuras para los formularios de gestion */

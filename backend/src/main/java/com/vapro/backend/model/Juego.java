@@ -27,7 +27,7 @@ public class Juego {
     @Column(nullable = false)
     private Integer precio;
 
-    private Integer descuento = 0;
+    private Integer precioNormal;
 
     @Column(nullable = false)
     private Integer stock;
@@ -53,7 +53,7 @@ public class Juego {
         String nombre,
         String descripcion,
         Integer precio,
-        Integer descuento,
+        Integer precioNormal,
         Integer stock,
         Integer stockCritico,
         String categoria,
@@ -65,7 +65,7 @@ public class Juego {
         this.nombre = nombre;
         this.descripcion = descripcion;
         this.precio = precio;
-        this.descuento = descuento;
+        this.precioNormal = precioNormal;
         this.stock = stock;
         this.stockCritico = stockCritico;
         this.categoria = categoria;
@@ -114,12 +114,12 @@ public class Juego {
         this.precio = precio;
     }
 
-    public Integer getDescuento() {
-        return descuento == null ? 0 : descuento;
+    public Integer getPrecioNormal() {
+        return precioNormal == null ? precio : precioNormal;
     }
 
-    public void setDescuento(Integer descuento) {
-        this.descuento = descuento;
+    public void setPrecioNormal(Integer precioNormal) {
+        this.precioNormal = precioNormal;
     }
 
     public Integer getStock() {

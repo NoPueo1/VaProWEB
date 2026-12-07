@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Juego } from "../services/api";
-import { calcularPrecioOriginal, formatoPesos } from "../services/validations";
+import { formatoPesos, porcentajeDescuento } from "../services/validations";
 import Boton from "./Boton";
 import Insignia from "./Insignia";
 
@@ -21,8 +21,8 @@ function ModalDetalle({ juego, alCerrar, alComprar, alIrCarrito }: Props) {
   if (!juego) return null;
 
   const agotado = juego.stock <= 0;
-  const tieneDescuento = juego.descuento > 0 && juego.precio > 0;
-  const precioAntes = calcularPrecioOriginal(juego.precio, juego.descuento);
+  const pctOferta = porcentajeDescuento(juego.precio, juego.precioNormal);
+  const tieneDescuento = pctOferta > 0;
 
   const miniaturas = [juego.imagen, juego.gameplay].filter(
     (src, idx, arr) => Boolean(src) && arr.indexOf(src) === idx
@@ -100,7 +100,7 @@ function ModalDetalle({ juego, alCerrar, alComprar, alIrCarrito }: Props) {
                     ))}
                     {tieneDescuento && (
                       <Insignia clase="badge bg-success">
-                        -{juego.descuento}% Oferta
+                        -{pctOferta}% Oferta
                       </Insignia>
                     )}
                   </div>
@@ -134,7 +134,7 @@ function ModalDetalle({ juego, alCerrar, alComprar, alIrCarrito }: Props) {
                   >
                     {tieneDescuento && (
                       <small className="text-white-50 text-decoration-line-through d-block">
-                        Antes: {formatoPesos(precioAntes)}
+                        Antes: {formatoPesos(juego.precioNormal)}
                       </small>
                     )}
                     <h3 className="fw-bold text-warning mb-3">

@@ -10,7 +10,7 @@ const juegoBase: Juego = {
   nombre: "Cyberpunk 2099",
   descripcion: "RPG futurista en mundo abierto.",
   precio: 29990,
-  descuento: 20,
+  precioNormal: 39990,
   stock: 15,
   stockCritico: 5,
   categoria: "Acción",
@@ -70,7 +70,7 @@ describe("Pruebas de Propiedades (props) y Eventos en Componentes Base", () => {
     );
 
     expect(screen.getByText("Cyberpunk 2099")).toBeInTheDocument();
-    expect(screen.getByText("-20%")).toBeInTheDocument();
+    expect(screen.getByText("-25%")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Comprar" }));
     expect(onComprar).toHaveBeenCalledWith(juegoBase);
@@ -79,7 +79,7 @@ describe("Pruebas de Propiedades (props) y Eventos en Componentes Base", () => {
   it("TarjetaJuego muestra GRATIS cuando precio es 0 y deshabilita compra si stock es 0", () => {
     render(
       <TarjetaJuego
-        juego={{ ...juegoBase, precio: 0, descuento: 0, stock: 0 }}
+        juego={{ ...juegoBase, precio: 0, precioNormal: 0, stock: 0 }}
       />
     );
 

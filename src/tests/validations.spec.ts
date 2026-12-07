@@ -1,12 +1,12 @@
 import {
-  calcularPrecioOriginal,
   formatoPesos,
+  porcentajeDescuento,
   validarCorreo,
   validarPassword,
   validarRut,
 } from "../services/validations";
 
-describe("Validaciones de negocio y formato (Anexo 1)", () => {
+describe("Validaciones de negocio y formato", () => {
   it("valida RUN chileno con Módulo 11 sin puntos ni guion", () => {
     expect(validarRut("111111111")).toBe(true);
     expect(validarRut("222222222")).toBe(true);
@@ -17,7 +17,7 @@ describe("Validaciones de negocio y formato (Anexo 1)", () => {
     expect(validarRut("12345")).toBe(false);
   });
 
-  it("acepta únicamente correos institucionales permitidos y con usuario válido", () => {
+  it("acepta únicamente correos institucionales permitidos", () => {
     expect(validarCorreo("admin@duoc.cl")).toBe(true);
     expect(validarCorreo("carlos.vargas@profesor.duoc.cl")).toBe(true);
     expect(validarCorreo("matias.perez@gmail.com")).toBe(true);
@@ -33,9 +33,10 @@ describe("Validaciones de negocio y formato (Anexo 1)", () => {
     expect(validarPassword("12345678901")).toBe(false);
   });
 
-  it("formatea montos en pesos chilenos y precio 0 como GRATIS", () => {
+  it("formatea montos y calcula descuento real solo si precio es menor al normal", () => {
     expect(formatoPesos(0)).toBe("GRATIS");
     expect(formatoPesos(29990)).toContain("29.990");
-    expect(calcularPrecioOriginal(20000, 20)).toBe(25000);
+    expect(porcentajeDescuento(29990, 39990)).toBe(25);
+    expect(porcentajeDescuento(44990, 44990)).toBe(0);
   });
 });

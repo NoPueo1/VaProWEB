@@ -1,6 +1,5 @@
 import { render, screen, fireEvent } from "@testing-library/react";
 import Catalogo from "../components/Catalogo";
-import Ofertas from "../components/Ofertas";
 import type { Juego } from "../services/api";
 
 const catalogoPrueba: Juego[] = [
@@ -15,7 +14,7 @@ const catalogoPrueba: Juego[] = [
     stockCritico: 3,
     categoria: "Acción",
     imagen: "/img1.png",
-    gameplay: "/img1.png",
+    gameplay: "/img1-gp.jpg",
     etiquetas: ["Acción"],
   },
   {
@@ -29,7 +28,7 @@ const catalogoPrueba: Juego[] = [
     stockCritico: 5,
     categoria: "Deportes",
     imagen: "/img2.png",
-    gameplay: "/img2.png",
+    gameplay: "/img2-gp.jpg",
     etiquetas: ["Deportes"],
   },
   {
@@ -43,13 +42,13 @@ const catalogoPrueba: Juego[] = [
     stockCritico: 2,
     categoria: "Horror",
     imagen: "/img3.png",
-    gameplay: "/img3.png",
+    gameplay: "/img3-gp.jpg",
     etiquetas: ["Horror"],
   },
 ];
 
-describe("Pruebas de Renderizado de Listas y Filtros (Catálogo y Ofertas)", () => {
-  it("renderiza todos los juegos del conjunto de datos recibido", () => {
+describe("Explorador de Tienda (Pestañas, Filtros y Vista Previa)", () => {
+  it("renderiza todos los juegos recibidos en la lista principal", () => {
     render(
       <Catalogo
         juegos={catalogoPrueba}
@@ -58,12 +57,12 @@ describe("Pruebas de Renderizado de Listas y Filtros (Catálogo y Ofertas)", () 
       />
     );
 
-    expect(screen.getByText("Cyberpunk 2099")).toBeInTheDocument();
+    expect(screen.getAllByText("Cyberpunk 2099").length).toBeGreaterThan(0);
     expect(screen.getByText("Fifa 3000")).toBeInTheDocument();
     expect(screen.getByText("Enter the Frontrooms")).toBeInTheDocument();
   });
 
-  it("filtra dinámicamente la lista al cambiar el desplegable de categoría", () => {
+  it("filtra dinámicamente al elegir una categoría en el desplegable", () => {
     render(
       <Catalogo
         juegos={catalogoPrueba}
@@ -76,21 +75,28 @@ describe("Pruebas de Renderizado de Listas y Filtros (Catálogo y Ofertas)", () 
       target: { value: "Deportes" },
     });
 
-    expect(screen.getByText("Fifa 3000")).toBeInTheDocument();
+    expect(screen.getAllByText("Fifa 3000").length).toBeGreaterThan(0);
     expect(screen.queryByText("Cyberpunk 2099")).not.toBeInTheDocument();
   });
 
-  it("Ofertas muestra únicamente juegos cuyo precio actual es menor al normal o gratuitos", () => {
+  it("filtra por pestañas de Ofertas y Gratuitos correctamente", () => {
     render(
-      <Ofertas
+      <Catalogo
         juegos={catalogoPrueba}
         alComprar={vi.fn()}
         alSeleccionar={vi.fn()}
       />
     );
 
-    expect(screen.getByText("Cyberpunk 2099")).toBeInTheDocument();
-    expect(screen.getByText("Enter the Frontrooms")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "Ofertas" }));
+    expect(screen.getAllByText("Cyberpunk 2099").length).toBeGreaterThan(0);
     expect(screen.queryByText("Fifa 3000")).not.toBeInTheDocument();
+    expect(screen.queryByText("Enter the Frontrooms")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("tab", { name: "Gratuitos" }));
+    expect(
+      screen.getAllByText("Enter the Frontrooms").length
+    ).toBeGreaterThan(0);
+    expect(screen.queryByText("Cyberpunk 2099")).not.toBeInTheDocument();
   });
 });

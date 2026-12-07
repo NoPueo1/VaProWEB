@@ -54,7 +54,6 @@ function Checkout({ usuarioActual, carrito, alConfirmarPago }: Props) {
     );
   }
 
-  // Vista: Compra exitosa con resumen de boleta (Anexo 1 pág. 26)
   if (boletaEmitida) {
     const regionNombre =
       REGIONES_CHILE.find((r) => r.id === boletaEmitida.regionEntrega)?.nombre ||
@@ -146,7 +145,7 @@ function Checkout({ usuarioActual, carrito, alConfirmarPago }: Props) {
               >
                 Imprimir Boleta
               </button>
-              <Link to="/productos" className="btn btn-morado">
+              <Link to="/" className="btn btn-morado">
                 Seguir Comprando
               </Link>
             </div>
@@ -156,7 +155,6 @@ function Checkout({ usuarioActual, carrito, alConfirmarPago }: Props) {
     );
   }
 
-  // Vista: No se pudo realizar el pago (Anexo 1 pág. 27)
   if (errorPago) {
     return (
       <section className="my-5">
@@ -175,8 +173,8 @@ function Checkout({ usuarioActual, carrito, alConfirmarPago }: Props) {
             >
               Volver a Intentar el Pago
             </button>
-            <Link to="/productos" className="btn btn-outline-light px-4 py-2">
-              Volver al Catálogo
+            <Link to="/" className="btn btn-outline-light px-4 py-2">
+              Volver a la Tienda
             </Link>
           </div>
         </div>
@@ -193,8 +191,8 @@ function Checkout({ usuarioActual, carrito, alConfirmarPago }: Props) {
             Agrega al menos un videojuego antes de proceder al pago.
           </p>
           <div>
-            <Link to="/productos" className="btn btn-morado px-4 py-2">
-              Ir al Catálogo
+            <Link to="/" className="btn btn-morado px-4 py-2">
+              Ir a la Tienda
             </Link>
           </div>
         </div>
@@ -428,7 +426,7 @@ function Checkout({ usuarioActual, carrito, alConfirmarPago }: Props) {
           </div>
 
           <div className="d-flex justify-content-end gap-2">
-            <Link to="/productos" className="btn btn-outline-light px-4 py-2">
+            <Link to="/" className="btn btn-outline-light px-4 py-2">
               Seguir Comprando
             </Link>
             <Boton

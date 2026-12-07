@@ -2,8 +2,6 @@ import { useState, useEffect, useCallback } from "react";
 import { Routes, Route, useNavigate } from "react-router-dom";
 import Navbar from "./components/Navbar";
 import Inicio from "./components/Inicio";
-import Catalogo from "./components/Catalogo";
-import Ofertas from "./components/Ofertas";
 import Checkout from "./components/Checkout";
 import SobreNosotros from "./components/SobreNosotros";
 import Contacto from "./components/Contacto";
@@ -247,28 +245,6 @@ function App() {
             path="/"
             element={
               <Inicio
-                juegos={juegos}
-                cargando={cargandoJuegos}
-                alComprar={(j) => void agregarJuegoAlCarrito(j, 1)}
-                alSeleccionar={(j) => setJuegoSeleccionado(j)}
-              />
-            }
-          />
-          <Route
-            path="/productos"
-            element={
-              <Catalogo
-                juegos={juegos}
-                cargando={cargandoJuegos}
-                alComprar={(j) => void agregarJuegoAlCarrito(j, 1)}
-                alSeleccionar={(j) => setJuegoSeleccionado(j)}
-              />
-            }
-          />
-          <Route
-            path="/ofertas"
-            element={
-              <Ofertas
                 juegos={juegos}
                 cargando={cargandoJuegos}
                 alComprar={(j) => void agregarJuegoAlCarrito(j, 1)}

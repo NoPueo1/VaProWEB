@@ -44,7 +44,6 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.PUT, "/api/juegos/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/juegos/**").hasRole("ADMIN")
                         .requestMatchers("/api/usuarios/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.GET, "/api/boletas/mis-boletas").authenticated()
                         .requestMatchers("/api/boletas/**").hasAnyRole("ADMIN", "VENDEDOR")
                         .requestMatchers("/api/carrito/**").authenticated()
                         .anyRequest().authenticated()

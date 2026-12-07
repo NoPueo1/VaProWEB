@@ -57,7 +57,7 @@ function ModalDetalle({ juego, alCerrar, alComprar, alIrCarrito }: Props) {
             />
           </div>
           <div className="modal-body p-4">
-            <div className="row g-4 mb-4">
+            <div className="row g-4">
               <div className="col-lg-7">
                 <div className="card card-admin p-2 shadow-lg mb-3">
                   <img
@@ -69,25 +69,25 @@ function ModalDetalle({ juego, alCerrar, alComprar, alIrCarrito }: Props) {
                     }}
                   />
                 </div>
-                <div className="d-flex gap-2">
-                  {miniaturas.map((src, idx) => (
-                    <img
-                      key={src}
-                      src={src}
-                      alt={`Miniatura ${idx + 1}`}
-                      className={`img-thumbnail bg-dark border-secondary miniatura-galeria ${
-                        imagenActiva === src ? "border-primary" : ""
-                      }`}
-                      onClick={() => setImagenActiva(src)}
-                      onError={(e) => {
-                        (e.target as HTMLImageElement).src = "/Assets/logo.png";
-                      }}
-                    />
-                  ))}
-                </div>
-                <small className="text-white-50 d-block mt-2">
-                  Haz clic en una miniatura para cambiar la vista previa.
-                </small>
+                {miniaturas.length > 1 && (
+                  <div className="d-flex gap-2">
+                    {miniaturas.map((src, idx) => (
+                      <img
+                        key={src}
+                        src={src}
+                        alt={`Captura ${idx + 1}`}
+                        className={`img-thumbnail bg-dark border-secondary miniatura-galeria ${
+                          imagenActiva === src ? "border-primary" : ""
+                        }`}
+                        onClick={() => setImagenActiva(src)}
+                        onError={(e) => {
+                          (e.target as HTMLImageElement).src =
+                            "/Assets/logo.png";
+                        }}
+                      />
+                    ))}
+                  </div>
+                )}
               </div>
 
               <div className="col-lg-5">
@@ -99,14 +99,15 @@ function ModalDetalle({ juego, alCerrar, alComprar, alIrCarrito }: Props) {
                       </Insignia>
                     ))}
                     {tieneDescuento && (
-                      <Insignia clase="badge bg-success">
-                        -{pctOferta}% Oferta
-                      </Insignia>
+                      <span className="descuento-box ms-1">-{pctOferta}%</span>
                     )}
                   </div>
 
                   <h2 className="fw-bold text-white mb-2">{juego.nombre}</h2>
-                  <p className="text-light fs-6 mb-3" style={{ lineHeight: "1.6" }}>
+                  <p
+                    className="text-light fs-6 mb-3"
+                    style={{ lineHeight: "1.6" }}
+                  >
                     {juego.descripcion}
                   </p>
 
@@ -119,12 +120,6 @@ function ModalDetalle({ juego, alCerrar, alComprar, alIrCarrito }: Props) {
                     </li>
                     <li>
                       <strong>Stock disponible:</strong> {juego.stock} unidades
-                    </li>
-                    <li>
-                      <strong>Desarrollador:</strong> VaPro Studios
-                    </li>
-                    <li>
-                      <strong>Distribuidor:</strong> VaPro Corporation
                     </li>
                   </ul>
 
@@ -184,7 +179,10 @@ function ModalDetalle({ juego, alCerrar, alComprar, alIrCarrito }: Props) {
                     </Boton>
 
                     {agregado && (
-                      <div className="alert alert-success mt-3 py-2 small" role="alert">
+                      <div
+                        className="alert alert-success mt-3 py-2 small"
+                        role="alert"
+                      >
                         Juego añadido al carrito.{" "}
                         {alIrCarrito && (
                           <button
@@ -203,17 +201,6 @@ function ModalDetalle({ juego, alCerrar, alComprar, alIrCarrito }: Props) {
                   </div>
                 </div>
               </div>
-            </div>
-
-            <div className="card card-admin p-4 shadow-sm">
-              <h5 className="fw-bold text-white mb-2 border-bottom border-secondary pb-2">
-                Acerca del Juego
-              </h5>
-              <p className="text-light mb-0 small" style={{ lineHeight: "1.8" }}>
-                Disfruta de este título disponible en VaPro Store con soporte para
-                guardado en la nube, logros y compatibilidad completa con mandos y
-                teclado. Desarrollado y optimizado bajo los estándares de Provoste-Vasquez Corporation.
-              </p>
             </div>
           </div>
           <div className="modal-footer border-secondary">

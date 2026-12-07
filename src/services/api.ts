@@ -128,7 +128,7 @@ export function esAdmin(usuario: Usuario | null): boolean {
   return Boolean(usuario?.roles.includes("ROLE_ADMIN"));
 }
 
-export function esVendedor(usuario: Usuario | null): boolean {
+function esVendedor(usuario: Usuario | null): boolean {
   return Boolean(usuario?.roles.includes("ROLE_VENDEDOR"));
 }
 
@@ -411,8 +411,4 @@ export function cantidadTotalCarrito(items: ItemCarrito[]): number {
 
 export async function obtenerBoletasApi(): Promise<Boleta[]> {
   return apiFetch<Boleta[]>("/boletas", {}, true);
-}
-
-export async function obtenerMisBoletasApi(): Promise<Boleta[]> {
-  return apiFetch<Boleta[]>("/boletas/mis-boletas", {}, true);
 }

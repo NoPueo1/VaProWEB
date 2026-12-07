@@ -5,16 +5,8 @@ export interface Pagina {
 
 export const PAGINAS: Pagina[] = [
   {
-    nombre: "Inicio",
+    nombre: "Tienda",
     ruta: "/",
-  },
-  {
-    nombre: "Productos",
-    ruta: "/productos",
-  },
-  {
-    nombre: "Ofertas",
-    ruta: "/ofertas",
   },
   {
     nombre: "Blog",

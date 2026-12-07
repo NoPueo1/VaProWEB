@@ -11,7 +11,7 @@ Proyecto de tienda digital de videojuegos desarrollado para la asignatura **DSY1
 ## Descripción y Módulos
 
 - **Vitrina Pública (`React 19` + `TypeScript` + `React Router` + `Bootstrap 5`):**
-  - **Inicio, Catálogo y Ofertas:** Catálogo dinámico consumido desde PostgreSQL (`/api/juegos`), con búsqueda, filtro desplegable por categoría, sistema real de ofertas por rebaja sobre precio normal y soporte de juegos gratuitos (`FREE`).
+  - **Tienda Digital (`/`):** Vitrina principal de destacados con previsualización de gameplay, franja de ofertas especiales y explorador interactivo con pestañas (`Todos`, `Ofertas`, `Gratuitos`), filtro desplegable por categoría, buscador y panel lateral de vista previa consumidos desde PostgreSQL (`/api/juegos`).
   - **Detalle de Videojuego:** Ficha con visor de capturas (portada y gameplay) y selector de copias.
   - **Carrito Persistente y Checkout (`/api/carrito` y `/api/boletas`):** Carrito guardado en PostgreSQL para el usuario autenticado, autocompletado de datos en Checkout, descuento transaccional de stock y emisión de boleta electrónica.
   - **Blog, Sobre Nosotros y Contacto:** Secciones semánticas HTML5 y formulario de contacto validado.

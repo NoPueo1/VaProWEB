@@ -87,10 +87,10 @@ function CarritoModal({
                   className="btn btn-morado px-4 py-2"
                   onClick={() => {
                     alCerrar();
-                    navigate("/productos");
+                    navigate("/");
                   }}
                 >
-                  Ver Productos
+                  Ir a la Tienda
                 </button>
               </div>
             ) : (

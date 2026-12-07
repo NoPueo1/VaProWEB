@@ -1,10 +1,12 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
+import { validarCorreo } from "../services/validations";
 import Alerta from "./Alerta";
 import Boton from "./Boton";
 
 function Contacto() {
   const [enviado, setEnviado] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [nombre, setNombre] = useState("");
   const [correo, setCorreo] = useState("");
   const [asunto, setAsunto] = useState("");
@@ -12,6 +14,37 @@ function Contacto() {
 
   const manejarEnvio = (e: FormEvent) => {
     e.preventDefault();
+    setError(null);
+    setEnviado(false);
+
+    const nombreTrim = nombre.trim();
+    const correoTrim = correo.trim();
+    const mensajeTrim = mensaje.trim();
+
+    if (!nombreTrim || nombreTrim.length > 100) {
+      setError("El nombre es obligatorio y no puede superar los 100 caracteres.");
+      return;
+    }
+
+    if (!validarCorreo(correoTrim)) {
+      setError(
+        "El correo debe pertenecer a @duoc.cl, @profesor.duoc.cl o @gmail.com (máx. 100 caracteres)."
+      );
+      return;
+    }
+
+    if (!asunto) {
+      setError("Debes seleccionar un motivo de contacto.");
+      return;
+    }
+
+    if (!mensajeTrim || mensajeTrim.length > 500) {
+      setError(
+        "El comentario es obligatorio y no puede superar los 500 caracteres."
+      );
+      return;
+    }
+
     setEnviado(true);
     setNombre("");
     setCorreo("");
@@ -72,7 +105,13 @@ function Contacto() {
               </Alerta>
             )}
 
-            <form onSubmit={manejarEnvio}>
+            {error && (
+              <Alerta tipo="danger" alCerrar={() => setError(null)}>
+                {error}
+              </Alerta>
+            )}
+
+            <form onSubmit={manejarEnvio} noValidate>
               <div className="row g-3 mb-3">
                 <div className="col-md-6">
                   <label htmlFor="contacto-nombre" className="form-label text-light">
@@ -83,24 +122,34 @@ function Contacto() {
                     className="form-control"
                     id="contacto-nombre"
                     placeholder="Ej. Gordon Freeman"
+                    maxLength={100}
+                    autoComplete="name"
                     value={nombre}
                     onChange={(e) => setNombre(e.target.value)}
                     required
                   />
+                  <small className="form-text text-white-50">
+                    Requerido (máx. 100 caracteres)
+                  </small>
                 </div>
                 <div className="col-md-6">
                   <label htmlFor="contacto-correo" className="form-label text-light">
-                    Correo electrónico
+                    Correo institucional
                   </label>
                   <input
                     type="email"
                     className="form-control"
                     id="contacto-correo"
-                    placeholder="tu@correo.com"
+                    placeholder="usuario@duoc.cl"
+                    maxLength={100}
+                    autoComplete="email"
                     value={correo}
                     onChange={(e) => setCorreo(e.target.value)}
                     required
                   />
+                  <small className="form-text text-white-50">
+                    @duoc.cl, @profesor.duoc.cl o @gmail.com
+                  </small>
                 </div>
               </div>
 
@@ -128,14 +177,20 @@ function Contacto() {
               </div>
 
               <div className="mb-4">
-                <label htmlFor="contacto-mensaje" className="form-label text-light">
-                  Mensaje
-                </label>
+                <div className="d-flex justify-content-between align-items-center">
+                  <label htmlFor="contacto-mensaje" className="form-label text-light">
+                    Comentario
+                  </label>
+                  <small className="text-white-50">
+                    {mensaje.length}/500
+                  </small>
+                </div>
                 <textarea
                   className="form-control"
                   id="contacto-mensaje"
                   rows={5}
-                  placeholder="Detalla tu consulta aquí..."
+                  maxLength={500}
+                  placeholder="Detalla tu consulta aquí (máximo 500 caracteres)..."
                   value={mensaje}
                   onChange={(e) => setMensaje(e.target.value)}
                   required

@@ -9,5 +9,9 @@ public record AuthResponse(
         String nombre,
         String apellidos,
         String correo,
+        String region,
+        String comuna,
+        String direccion,
+        String telefono,
         List<String> roles
 ) {}

@@ -7,18 +7,27 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.vapro.backend.model.Juego;
+import com.vapro.backend.repository.DetalleBoletaRepository;
 import com.vapro.backend.repository.ItemCarritoRepository;
 import com.vapro.backend.repository.JuegoRepository;
 
 @Service
 public class JuegoService {
 
+    private static final String IMAGEN_POR_DEFECTO = "/Assets/logo.png";
+
     private final JuegoRepository juegoRepository;
     private final ItemCarritoRepository itemCarritoRepository;
+    private final DetalleBoletaRepository detalleBoletaRepository;
 
-    public JuegoService(JuegoRepository juegoRepository, ItemCarritoRepository itemCarritoRepository) {
+    public JuegoService(
+            JuegoRepository juegoRepository,
+            ItemCarritoRepository itemCarritoRepository,
+            DetalleBoletaRepository detalleBoletaRepository
+    ) {
         this.juegoRepository = juegoRepository;
         this.itemCarritoRepository = itemCarritoRepository;
+        this.detalleBoletaRepository = detalleBoletaRepository;
     }
 
     public List<Juego> obtenerTodos() {
@@ -34,43 +43,58 @@ public class JuegoService {
         if (juego == null) {
             throw new IllegalArgumentException("El juego no puede ser nulo.");
         }
-        String codigo = limpiarTexto(juego.getCodigo()).toUpperCase();
-        String nombre = limpiarTexto(juego.getNombre());
-        String categoria = limpiarTexto(juego.getCategoria());
-        String imagen = limpiarTexto(juego.getImagen());
 
-        if (codigo.isEmpty()) {
-            throw new IllegalArgumentException("El código del juego es obligatorio.");
+        String codigo = ValidacionUtil.limpiar(juego.getCodigo()).toUpperCase();
+        String nombre = ValidacionUtil.limpiar(juego.getNombre());
+        String descripcion = ValidacionUtil.limpiar(juego.getDescripcion());
+        String categoria = ValidacionUtil.limpiar(juego.getCategoria());
+        String imagen = ValidacionUtil.limpiar(juego.getImagen());
+        String gameplay = ValidacionUtil.limpiar(juego.getGameplay());
+        String etiquetas = ValidacionUtil.limpiar(juego.getEtiquetas());
+
+        if (codigo.length() < 3) {
+            throw new IllegalArgumentException("El código del juego es obligatorio y debe tener al menos 3 caracteres.");
         }
         if (juegoRepository.existsByCodigoIgnoreCase(codigo)) {
             throw new IllegalArgumentException("Ya existe un juego con el código: " + codigo);
         }
-        if (nombre.isEmpty()) {
-            throw new IllegalArgumentException("El nombre del juego es obligatorio.");
+        if (nombre.isEmpty() || nombre.length() > 100) {
+            throw new IllegalArgumentException("El nombre del juego es obligatorio y no puede superar los 100 caracteres.");
         }
-        if (juego.getPrecio() == null || juego.getPrecio() <= 0) {
-            throw new IllegalArgumentException("El precio del juego debe ser mayor a 0.");
+        if (descripcion.length() > 500) {
+            throw new IllegalArgumentException("La descripción no puede superar los 500 caracteres.");
+        }
+        if (juego.getPrecio() == null || juego.getPrecio() < 0) {
+            throw new IllegalArgumentException("El precio del juego debe ser mayor o igual a 0.");
         }
         if (juego.getStock() == null || juego.getStock() < 0) {
-            throw new IllegalArgumentException("El stock del juego no puede ser negativo.");
+            throw new IllegalArgumentException("El stock del juego debe ser un número entero mayor o igual a 0.");
         }
         if (categoria.isEmpty()) {
             throw new IllegalArgumentException("La categoría del juego es obligatoria.");
         }
-        if (imagen.isEmpty()) {
-            throw new IllegalArgumentException("La imagen del juego es obligatoria.");
+
+        int descuento = juego.getDescuento();
+        if (descuento < 0 || descuento > 90) {
+            throw new IllegalArgumentException("El porcentaje de descuento debe estar entre 0 y 90.");
         }
+
+        int stockCritico = (juego.getStockCritico() == null) ? 0 : juego.getStockCritico();
+        if (stockCritico < 0) {
+            throw new IllegalArgumentException("El stock crítico no puede ser negativo.");
+        }
+
+        String imagenFinal = imagen.isEmpty() ? IMAGEN_POR_DEFECTO : imagen;
 
         juego.setCodigo(codigo);
         juego.setNombre(nombre);
+        juego.setDescripcion(descripcion);
+        juego.setDescuento(descuento);
+        juego.setStockCritico(stockCritico);
         juego.setCategoria(categoria);
-        juego.setImagen(imagen);
-        if (juego.getGameplay() == null || juego.getGameplay().trim().isEmpty()) {
-            juego.setGameplay(imagen);
-        }
-        if (juego.getStockCritico() == null || juego.getStockCritico() < 0) {
-            juego.setStockCritico(0);
-        }
+        juego.setImagen(imagenFinal);
+        juego.setGameplay(gameplay.isEmpty() ? imagenFinal : gameplay);
+        juego.setEtiquetas(etiquetas.isEmpty() ? categoria : etiquetas);
 
         return juegoRepository.save(juego);
     }
@@ -84,6 +108,9 @@ public class JuegoService {
 
         if (nuevosDatos.getCodigo() != null && !nuevosDatos.getCodigo().trim().isEmpty()) {
             String nuevoCodigo = nuevosDatos.getCodigo().trim().toUpperCase();
+            if (nuevoCodigo.length() < 3) {
+                throw new IllegalArgumentException("El código del juego debe tener al menos 3 caracteres.");
+            }
             if (!nuevoCodigo.equalsIgnoreCase(juego.getCodigo())
                     && juegoRepository.existsByCodigoIgnoreCase(nuevoCodigo)) {
                 throw new IllegalArgumentException("Ya existe otro juego con el código: " + nuevoCodigo);
@@ -91,25 +118,49 @@ public class JuegoService {
             juego.setCodigo(nuevoCodigo);
         }
         if (nuevosDatos.getNombre() != null && !nuevosDatos.getNombre().trim().isEmpty()) {
-            juego.setNombre(nuevosDatos.getNombre().trim());
+            String nuevoNombre = nuevosDatos.getNombre().trim();
+            if (nuevoNombre.length() > 100) {
+                throw new IllegalArgumentException("El nombre del juego no puede superar los 100 caracteres.");
+            }
+            juego.setNombre(nuevoNombre);
         }
         if (nuevosDatos.getDescripcion() != null) {
-            juego.setDescripcion(nuevosDatos.getDescripcion().trim());
+            String nuevaDesc = nuevosDatos.getDescripcion().trim();
+            if (nuevaDesc.length() > 500) {
+                throw new IllegalArgumentException("La descripción no puede superar los 500 caracteres.");
+            }
+            juego.setDescripcion(nuevaDesc);
         }
-        if (nuevosDatos.getPrecio() != null && nuevosDatos.getPrecio() > 0) {
+        if (nuevosDatos.getPrecio() != null) {
+            if (nuevosDatos.getPrecio() < 0) {
+                throw new IllegalArgumentException("El precio del juego no puede ser negativo.");
+            }
             juego.setPrecio(nuevosDatos.getPrecio());
         }
-        if (nuevosDatos.getStock() != null && nuevosDatos.getStock() >= 0) {
+        int nuevoDescuento = nuevosDatos.getDescuento();
+        if (nuevoDescuento < 0 || nuevoDescuento > 90) {
+            throw new IllegalArgumentException("El porcentaje de descuento debe estar entre 0 y 90.");
+        }
+        juego.setDescuento(nuevoDescuento);
+
+        if (nuevosDatos.getStock() != null) {
+            if (nuevosDatos.getStock() < 0) {
+                throw new IllegalArgumentException("El stock no puede ser negativo.");
+            }
             juego.setStock(nuevosDatos.getStock());
         }
-        if (nuevosDatos.getStockCritico() != null && nuevosDatos.getStockCritico() >= 0) {
+        if (nuevosDatos.getStockCritico() != null) {
+            if (nuevosDatos.getStockCritico() < 0) {
+                throw new IllegalArgumentException("El stock crítico no puede ser negativo.");
+            }
             juego.setStockCritico(nuevosDatos.getStockCritico());
         }
         if (nuevosDatos.getCategoria() != null && !nuevosDatos.getCategoria().trim().isEmpty()) {
             juego.setCategoria(nuevosDatos.getCategoria().trim());
         }
-        if (nuevosDatos.getImagen() != null && !nuevosDatos.getImagen().trim().isEmpty()) {
-            juego.setImagen(nuevosDatos.getImagen().trim());
+        if (nuevosDatos.getImagen() != null) {
+            String nuevaImagen = nuevosDatos.getImagen().trim();
+            juego.setImagen(nuevaImagen.isEmpty() ? IMAGEN_POR_DEFECTO : nuevaImagen);
         }
         if (nuevosDatos.getGameplay() != null && !nuevosDatos.getGameplay().trim().isEmpty()) {
             juego.setGameplay(nuevosDatos.getGameplay().trim());
@@ -127,10 +178,7 @@ public class JuegoService {
             throw new NoSuchElementException("Juego no encontrado con id: " + id);
         }
         itemCarritoRepository.deleteByJuegoId(id);
+        detalleBoletaRepository.desvincularJuego(id);
         juegoRepository.deleteById(id);
-    }
-
-    private String limpiarTexto(String valor) {
-        return valor == null ? "" : valor.trim();
     }
 }

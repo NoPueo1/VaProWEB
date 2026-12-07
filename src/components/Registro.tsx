@@ -47,7 +47,7 @@ function Registro() {
 
     if (!validarRut(runLimpio)) {
       setError(
-        "El RUN no es válido. Debe ser sin puntos ni guión (ej: 19011022K)."
+        "El RUN no es válido. Ingresa de 7 a 9 caracteres sin puntos ni guion (ej: 19011022K)."
       );
       return;
     }
@@ -59,13 +59,15 @@ function Registro() {
       return;
     }
 
-    if (!nombreTrim) {
-      setError("Debes ingresar tu nombre.");
+    if (!nombreTrim || nombreTrim.length > 50) {
+      setError("El nombre es obligatorio y no puede superar los 50 caracteres.");
       return;
     }
 
-    if (!apellidoTrim) {
-      setError("Debes ingresar tus apellidos.");
+    if (!apellidoTrim || apellidoTrim.length > 100) {
+      setError(
+        "Los apellidos son obligatorios y no pueden superar los 100 caracteres."
+      );
       return;
     }
 
@@ -74,7 +76,7 @@ function Registro() {
       return;
     }
 
-    if (password !== passwordConfirm) {
+    if (password.trim() !== passwordConfirm.trim()) {
       setError("Las contraseñas no coinciden.");
       return;
     }
@@ -89,8 +91,10 @@ function Registro() {
       return;
     }
 
-    if (!direccionTrim) {
-      setError("Debes ingresar tu dirección.");
+    if (!direccionTrim || direccionTrim.length > 300) {
+      setError(
+        "La dirección es obligatoria y no puede superar los 300 caracteres."
+      );
       return;
     }
 
@@ -101,9 +105,9 @@ function Registro() {
         nombre: nombreTrim,
         apellidos: apellidoTrim,
         correo: emailTrim,
-        password,
+        password: password.trim(),
         fechaNacimiento,
-        telefono,
+        telefono: telefono.trim(),
         region,
         comuna,
         direccion: direccionTrim,
@@ -152,7 +156,7 @@ function Registro() {
             </div>
           )}
 
-          <form onSubmit={manejarSubmit}>
+          <form onSubmit={(e) => void manejarSubmit(e)} noValidate>
             <div className="row g-3 mb-3">
               <div className="col-md-6">
                 <label htmlFor="regRun" className="form-label text-light">
@@ -163,13 +167,15 @@ function Registro() {
                   className="form-control"
                   id="regRun"
                   placeholder="19011022K"
+                  minLength={7}
                   maxLength={9}
+                  autoComplete="off"
                   value={run}
                   onChange={(e) => setRun(e.target.value)}
                   required
                 />
                 <small className="form-text text-white-50">
-                  Sin puntos ni guión (7 a 9 caracteres)
+                  Sin puntos ni guion (7 a 9 caracteres)
                 </small>
               </div>
               <div className="col-md-6">
@@ -180,8 +186,9 @@ function Registro() {
                   type="email"
                   className="form-control"
                   id="regEmail"
-                  placeholder="tu@correo.com"
+                  placeholder="usuario@duoc.cl"
                   maxLength={100}
+                  autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
@@ -203,6 +210,7 @@ function Registro() {
                   id="regNombre"
                   placeholder="Gordon"
                   maxLength={50}
+                  autoComplete="given-name"
                   value={nombre}
                   onChange={(e) => setNombre(e.target.value)}
                   required
@@ -218,6 +226,7 @@ function Registro() {
                   id="regApellido"
                   placeholder="Freeman"
                   maxLength={100}
+                  autoComplete="family-name"
                   value={apellido}
                   onChange={(e) => setApellido(e.target.value)}
                   required
@@ -235,6 +244,9 @@ function Registro() {
                   className="form-control"
                   id="regPassword"
                   placeholder="••••••••"
+                  minLength={4}
+                  maxLength={10}
+                  autoComplete="new-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
@@ -255,6 +267,9 @@ function Registro() {
                   className="form-control"
                   id="regPasswordConfirm"
                   placeholder="••••••••"
+                  minLength={4}
+                  maxLength={10}
+                  autoComplete="new-password"
                   value={passwordConfirm}
                   onChange={(e) => setPasswordConfirm(e.target.value)}
                   required
@@ -265,25 +280,27 @@ function Registro() {
             <div className="row g-3 mb-3">
               <div className="col-md-6">
                 <label htmlFor="regFecha" className="form-label text-light">
-                  Fecha de Nacimiento
+                  Fecha de Nacimiento (opcional)
                 </label>
                 <input
                   type="date"
                   className="form-control"
                   id="regFecha"
+                  autoComplete="bday"
                   value={fechaNacimiento}
                   onChange={(e) => setFechaNacimiento(e.target.value)}
                 />
               </div>
               <div className="col-md-6">
                 <label htmlFor="regTelefono" className="form-label text-light">
-                  Teléfono
+                  Teléfono (opcional)
                 </label>
                 <input
                   type="tel"
                   className="form-control"
                   id="regTelefono"
                   placeholder="+56 9 1234 5678"
+                  autoComplete="tel"
                   value={telefono}
                   onChange={(e) => setTelefono(e.target.value)}
                 />
@@ -348,10 +365,15 @@ function Registro() {
                 className="form-control"
                 id="regDireccion"
                 placeholder="Av. Siempre Viva 742"
+                maxLength={300}
+                autoComplete="street-address"
                 value={direccion}
                 onChange={(e) => setDireccion(e.target.value)}
                 required
               />
+              <small className="form-text text-white-50">
+                Requerida (máx. 300 caracteres)
+              </small>
             </div>
 
             <div className="form-check mb-4">
@@ -378,6 +400,7 @@ function Registro() {
             <Boton
               tipo="submit"
               clase="btn btn-morado w-100 fw-bold mb-3 py-2"
+              deshabilitado={cargando}
             >
               {cargando ? "Creando cuenta..." : "Registrarse"}
             </Boton>

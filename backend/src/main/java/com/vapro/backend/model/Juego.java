@@ -18,7 +18,7 @@ public class Juego {
     @Column(nullable = false, unique = true)
     private String codigo;
 
-    @Column(nullable = false)
+    @Column(nullable = false, length = 100)
     private String nombre;
 
     @Column(columnDefinition = "TEXT")
@@ -26,6 +26,8 @@ public class Juego {
 
     @Column(nullable = false)
     private Integer precio;
+
+    private Integer descuento = 0;
 
     @Column(nullable = false)
     private Integer stock;
@@ -51,6 +53,7 @@ public class Juego {
         String nombre,
         String descripcion,
         Integer precio,
+        Integer descuento,
         Integer stock,
         Integer stockCritico,
         String categoria,
@@ -62,6 +65,7 @@ public class Juego {
         this.nombre = nombre;
         this.descripcion = descripcion;
         this.precio = precio;
+        this.descuento = descuento;
         this.stock = stock;
         this.stockCritico = stockCritico;
         this.categoria = categoria;
@@ -108,6 +112,14 @@ public class Juego {
 
     public void setPrecio(Integer precio) {
         this.precio = precio;
+    }
+
+    public Integer getDescuento() {
+        return descuento == null ? 0 : descuento;
+    }
+
+    public void setDescuento(Integer descuento) {
+        this.descuento = descuento;
     }
 
     public Integer getStock() {

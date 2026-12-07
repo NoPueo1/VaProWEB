@@ -15,7 +15,11 @@ import {
 import { REGIONES_CHILE } from "../../data/chile-data";
 import Insignia from "../Insignia";
 
-function MantenedorUsuarios() {
+interface Props {
+  correoActual?: string;
+}
+
+function MantenedorUsuarios({ correoActual }: Props) {
   const [usuarios, setUsuarios] = useState<Usuario[]>([]);
   const [cargando, setCargando] = useState(true);
   const [errorLista, setErrorLista] = useState<string | null>(null);
@@ -110,13 +114,14 @@ function MantenedorUsuarios() {
     const direccionTrim = direccion.trim();
     const passwordTrim = password.trim();
 
+    if (!validarRut(runLimpio)) {
+      setErrorModal(
+        "El RUN no es válido. Ingresa de 7 a 9 caracteres sin puntos ni guion (ej: 19011022K)."
+      );
+      return;
+    }
+
     if (!esEdicion) {
-      if (!validarRut(runLimpio)) {
-        setErrorModal(
-          "El RUN no es válido. Debe ser sin puntos ni guión (ej: 19011022K)."
-        );
-        return;
-      }
       if (!validarPassword(passwordTrim)) {
         setErrorModal("La contraseña debe tener entre 4 y 10 caracteres.");
         return;
@@ -127,15 +132,19 @@ function MantenedorUsuarios() {
     }
 
     if (!rol) {
-      setErrorModal("Debes seleccionar un rol.");
+      setErrorModal("Debes seleccionar un tipo de usuario.");
       return;
     }
-    if (!nombreTrim) {
-      setErrorModal("Debes ingresar el nombre.");
+    if (!nombreTrim || nombreTrim.length > 50) {
+      setErrorModal(
+        "El nombre es obligatorio y no puede superar los 50 caracteres."
+      );
       return;
     }
-    if (!apellidosTrim) {
-      setErrorModal("Debes ingresar los apellidos.");
+    if (!apellidosTrim || apellidosTrim.length > 100) {
+      setErrorModal(
+        "Los apellidos son obligatorios y no pueden superar los 100 caracteres."
+      );
       return;
     }
     if (!validarCorreo(correoTrim)) {
@@ -152,8 +161,10 @@ function MantenedorUsuarios() {
       setErrorModal("Debes seleccionar una comuna.");
       return;
     }
-    if (!direccionTrim) {
-      setErrorModal("Debes ingresar una dirección.");
+    if (!direccionTrim || direccionTrim.length > 300) {
+      setErrorModal(
+        "La dirección es obligatoria y no puede superar los 300 caracteres."
+      );
       return;
     }
 
@@ -240,8 +251,12 @@ function MantenedorUsuarios() {
         <div className="card-body py-2 px-3">
           <div className="row align-items-center">
             <div className="col-12 col-md-6">
+              <label htmlFor="buscar-usuario-admin" className="visually-hidden">
+                Buscar usuario
+              </label>
               <input
-                type="text"
+                id="buscar-usuario-admin"
+                type="search"
                 className="form-control form-control-sm"
                 placeholder="Buscar por RUN, nombre, apellido o correo..."
                 value={busqueda}
@@ -290,6 +305,10 @@ function MantenedorUsuarios() {
                 ) : (
                   usuariosFiltrados.map((u) => {
                     const rolPrincipal = u.roles[0] || "ROLE_CLIENTE";
+                    const esCuentaPropia =
+                      Boolean(correoActual) &&
+                      u.correo.toLowerCase() === correoActual?.toLowerCase();
+
                     let rolBadge = "badge bg-secondary";
                     if (rolPrincipal === "ROLE_ADMIN") {
                       rolBadge = "badge bg-danger";
@@ -331,6 +350,12 @@ function MantenedorUsuarios() {
                           <button
                             type="button"
                             className="btn btn-sm btn-outline-danger"
+                            disabled={esCuentaPropia}
+                            title={
+                              esCuentaPropia
+                                ? "No puedes eliminar tu propia sesión activa"
+                                : "Eliminar usuario"
+                            }
                             onClick={() => void manejarEliminar(u)}
                           >
                             Eliminar
@@ -361,11 +386,12 @@ function MantenedorUsuarios() {
                 <button
                   type="button"
                   className="btn-close btn-close-white"
+                  aria-label="Cerrar"
                   onClick={() => setModalAbierto(false)}
                 />
               </div>
 
-              <form onSubmit={(e) => void manejarGuardar(e)}>
+              <form onSubmit={(e) => void manejarGuardar(e)} noValidate>
                 <div className="modal-body p-4">
                   {errorModal && (
                     <div className="alert alert-danger py-2 small" role="alert">
@@ -375,13 +401,18 @@ function MantenedorUsuarios() {
 
                   <div className="row g-3">
                     <div className="col-12 col-md-6">
-                      <label className="form-label text-light fw-bold">
-                        RUN:
+                      <label
+                        htmlFor="usr-run"
+                        className="form-label text-light fw-bold"
+                      >
+                        RUN
                       </label>
                       <input
+                        id="usr-run"
                         type="text"
                         className="form-control"
                         placeholder="Ej: 19011022K"
+                        minLength={7}
                         maxLength={9}
                         value={run}
                         onChange={(e) => setRun(e.target.value)}
@@ -389,15 +420,19 @@ function MantenedorUsuarios() {
                         required
                       />
                       <small className="form-text text-light opacity-75">
-                        Sin puntos ni guión (7 a 9 caracteres).
+                        Sin puntos ni guion (7 a 9 caracteres).
                       </small>
                     </div>
 
                     <div className="col-12 col-md-6">
-                      <label className="form-label text-light fw-bold">
-                        Rol:
+                      <label
+                        htmlFor="usr-rol"
+                        className="form-label text-light fw-bold"
+                      >
+                        Tipo de Usuario (Rol)
                       </label>
                       <select
+                        id="usr-rol"
                         className="form-select"
                         value={rol}
                         onChange={(e) => setRol(e.target.value)}
@@ -410,10 +445,14 @@ function MantenedorUsuarios() {
                     </div>
 
                     <div className="col-12 col-md-6">
-                      <label className="form-label text-light fw-bold">
-                        Nombre:
+                      <label
+                        htmlFor="usr-nombre"
+                        className="form-label text-light fw-bold"
+                      >
+                        Nombre (máx. 50)
                       </label>
                       <input
+                        id="usr-nombre"
                         type="text"
                         className="form-control"
                         placeholder="Ej: Carlos"
@@ -425,10 +464,14 @@ function MantenedorUsuarios() {
                     </div>
 
                     <div className="col-12 col-md-6">
-                      <label className="form-label text-light fw-bold">
-                        Apellidos:
+                      <label
+                        htmlFor="usr-apellidos"
+                        className="form-label text-light fw-bold"
+                      >
+                        Apellidos (máx. 100)
                       </label>
                       <input
+                        id="usr-apellidos"
                         type="text"
                         className="form-control"
                         placeholder="Ej: Pérez González"
@@ -440,10 +483,14 @@ function MantenedorUsuarios() {
                     </div>
 
                     <div className="col-12 col-md-6">
-                      <label className="form-label text-light fw-bold">
-                        Correo Institucional:
+                      <label
+                        htmlFor="usr-correo"
+                        className="form-label text-light fw-bold"
+                      >
+                        Correo Institucional
                       </label>
                       <input
+                        id="usr-correo"
                         type="email"
                         className="form-control"
                         placeholder="usuario@duoc.cl"
@@ -458,8 +505,11 @@ function MantenedorUsuarios() {
                     </div>
 
                     <div className="col-12 col-md-6">
-                      <label className="form-label text-light fw-bold">
-                        Contraseña:{" "}
+                      <label
+                        htmlFor="usr-password"
+                        className="form-label text-light fw-bold"
+                      >
+                        Contraseña{" "}
                         {esEdicion && (
                           <small className="text-white-50 fw-normal">
                             (Opcional al editar)
@@ -467,9 +517,12 @@ function MantenedorUsuarios() {
                         )}
                       </label>
                       <input
+                        id="usr-password"
                         type="password"
                         className="form-control"
                         placeholder="4 a 10 caracteres"
+                        minLength={4}
+                        maxLength={10}
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         required={!esEdicion}
@@ -477,10 +530,14 @@ function MantenedorUsuarios() {
                     </div>
 
                     <div className="col-12 col-md-6">
-                      <label className="form-label text-light fw-bold">
-                        Fecha de Nacimiento:
+                      <label
+                        htmlFor="usr-fecha"
+                        className="form-label text-light fw-bold"
+                      >
+                        Fecha de Nacimiento (opcional)
                       </label>
                       <input
+                        id="usr-fecha"
                         type="date"
                         className="form-control"
                         value={fecha}
@@ -489,10 +546,14 @@ function MantenedorUsuarios() {
                     </div>
 
                     <div className="col-12 col-md-6">
-                      <label className="form-label text-light fw-bold">
-                        Región:
+                      <label
+                        htmlFor="usr-region"
+                        className="form-label text-light fw-bold"
+                      >
+                        Región
                       </label>
                       <select
+                        id="usr-region"
                         className="form-select"
                         value={region}
                         onChange={(e) => {
@@ -511,10 +572,14 @@ function MantenedorUsuarios() {
                     </div>
 
                     <div className="col-12 col-md-6">
-                      <label className="form-label text-light fw-bold">
-                        Comuna:
+                      <label
+                        htmlFor="usr-comuna"
+                        className="form-label text-light fw-bold"
+                      >
+                        Comuna
                       </label>
                       <select
+                        id="usr-comuna"
                         className="form-select"
                         value={comuna}
                         onChange={(e) => setComuna(e.target.value)}
@@ -535,13 +600,18 @@ function MantenedorUsuarios() {
                     </div>
 
                     <div className="col-12 col-md-6">
-                      <label className="form-label text-light fw-bold">
-                        Dirección:
+                      <label
+                        htmlFor="usr-direccion"
+                        className="form-label text-light fw-bold"
+                      >
+                        Dirección (máx. 300)
                       </label>
                       <input
+                        id="usr-direccion"
                         type="text"
                         className="form-control"
                         placeholder="Av. Providencia 1200"
+                        maxLength={300}
                         value={direccion}
                         onChange={(e) => setDireccion(e.target.value)}
                         required

@@ -4,12 +4,19 @@ export interface Juego {
   nombre: string;
   descripcion: string;
   precio: number;
+  descuento: number;
   stock: number;
   stockCritico: number;
   categoria: string;
   imagen: string;
   gameplay: string;
   etiquetas: string[];
+}
+
+export interface Categoria {
+  id: number;
+  nombre: string;
+  descripcion: string;
 }
 
 export interface Usuario {
@@ -41,6 +48,37 @@ export interface ItemCarrito {
   stock: number;
 }
 
+export interface DetalleBoleta {
+  id: number;
+  codigoJuego: string;
+  nombreJuego: string;
+  imagenJuego: string;
+  precioUnitario: number;
+  cantidad: number;
+  subtotal: number;
+}
+
+export interface Boleta {
+  id: number;
+  numeroOrden: string;
+  fecha: string;
+  total: number;
+  nombreCliente: string;
+  correoCliente: string;
+  direccionEntrega: string;
+  regionEntrega: string;
+  comunaEntrega: string;
+  indicaciones: string;
+  detalles: DetalleBoleta[];
+}
+
+export interface CheckoutPayload {
+  direccionEntrega: string;
+  regionEntrega: string;
+  comunaEntrega: string;
+  indicaciones?: string;
+}
+
 export interface RegisterPayload {
   run: string;
   nombre: string;
@@ -65,6 +103,7 @@ interface JuegoBackend {
   nombre: string;
   descripcion?: string;
   precio: number;
+  descuento?: number;
   stock: number;
   stockCritico?: number;
   categoria: string;
@@ -80,23 +119,27 @@ interface AuthResponseBackend {
   nombre: string;
   apellidos: string;
   correo: string;
+  region?: string;
+  comuna?: string;
+  direccion?: string;
+  telefono?: string;
   roles: string[];
 }
 
 const API_URL = "http://localhost:4040/api";
 const SESSION_KEY = "vapro_sesion_jwt";
-
-// --- Helpers de roles y sesión (solo token JWT en sessionStorage, cero datos de BD en localStorage) ---
+export const SESION_EXPIRADA_EVENT = "vapro:sesion-expirada";
 
 export function esAdmin(usuario: Usuario | null): boolean {
   return Boolean(usuario?.roles.includes("ROLE_ADMIN"));
 }
 
+export function esVendedor(usuario: Usuario | null): boolean {
+  return Boolean(usuario?.roles.includes("ROLE_VENDEDOR"));
+}
+
 export function tieneAccesoPanel(usuario: Usuario | null): boolean {
-  return Boolean(
-    usuario?.roles.includes("ROLE_ADMIN") ||
-      usuario?.roles.includes("ROLE_VENDEDOR")
-  );
+  return esAdmin(usuario) || esVendedor(usuario);
 }
 
 export function etiquetaRol(rol: string): string {
@@ -137,8 +180,6 @@ export function logoutUser(): void {
   sessionStorage.removeItem(SESSION_KEY);
 }
 
-// --- Cliente HTTP centralizado con Bearer JWT ---
-
 async function apiFetch<T>(
   endpoint: string,
   options: RequestInit = {},
@@ -162,6 +203,11 @@ async function apiFetch<T>(
   });
 
   if (!response.ok) {
+    if (response.status === 401 && endpoint !== "/auth/login") {
+      logoutUser();
+      window.dispatchEvent(new Event(SESION_EXPIRADA_EVENT));
+    }
+
     let mensaje = `Error ${response.status} al comunicarse con el servidor.`;
     try {
       const data = await response.json();
@@ -172,7 +218,7 @@ async function apiFetch<T>(
       }
     } catch {
       if (response.status === 401) {
-        mensaje = "Sesión expirada o credenciales inválidas.";
+        mensaje = "Tu sesión expiró o las credenciales no son válidas.";
       } else if (response.status === 403) {
         mensaje = "No tienes permisos suficientes para realizar esta acción.";
       }
@@ -191,7 +237,10 @@ async function apiFetch<T>(
 function mapJuego(j: JuegoBackend): Juego {
   const etiquetas =
     typeof j.etiquetas === "string" && j.etiquetas.trim() !== ""
-      ? j.etiquetas.split(",").map((t) => t.trim())
+      ? j.etiquetas
+          .split(",")
+          .map((t) => t.trim())
+          .filter(Boolean)
       : [j.categoria || "General"];
 
   return {
@@ -200,6 +249,7 @@ function mapJuego(j: JuegoBackend): Juego {
     nombre: j.nombre,
     descripcion: j.descripcion || "",
     precio: Number(j.precio),
+    descuento: Number(j.descuento ?? 0),
     stock: Number(j.stock),
     stockCritico: Number(j.stockCritico ?? 0),
     categoria: j.categoria,
@@ -218,6 +268,10 @@ function mapAuthResponse(res: AuthResponseBackend): SesionAuth {
       nombre: res.nombre,
       apellidos: res.apellidos,
       correo: res.correo,
+      region: res.region || "",
+      comuna: res.comuna || "",
+      direccion: res.direccion || "",
+      telefono: res.telefono || "",
       roles: res.roles,
     },
   };
@@ -259,8 +313,9 @@ export async function guardarJuegoApi(
     nombre: juego.nombre,
     descripcion: juego.descripcion,
     precio: Number(juego.precio),
+    descuento: Number(juego.descuento ?? 0),
     stock: Number(juego.stock),
-    stockCritico: Number(juego.stockCritico || 0),
+    stockCritico: Number(juego.stockCritico ?? 0),
     categoria: juego.categoria,
     imagen: juego.imagen,
     gameplay: juego.gameplay || juego.imagen,
@@ -280,6 +335,37 @@ export async function guardarJuegoApi(
 
 export async function eliminarJuegoApi(id: number): Promise<void> {
   await apiFetch<void>(`/juegos/${id}`, { method: "DELETE" }, true);
+}
+
+// --- Categorías (/api/categorias) ---
+
+export async function obtenerCategoriasApi(): Promise<Categoria[]> {
+  return apiFetch<Categoria[]>("/categorias");
+}
+
+export async function guardarCategoriaApi(
+  categoria: { id?: number; nombre: string; descripcion: string },
+  esEdicion: boolean
+): Promise<Categoria> {
+  const endpoint =
+    esEdicion && categoria.id ? `/categorias/${categoria.id}` : "/categorias";
+  const method = esEdicion && categoria.id ? "PUT" : "POST";
+
+  return apiFetch<Categoria>(
+    endpoint,
+    {
+      method,
+      body: JSON.stringify({
+        nombre: categoria.nombre,
+        descripcion: categoria.descripcion,
+      }),
+    },
+    true
+  );
+}
+
+export async function eliminarCategoriaApi(id: number): Promise<void> {
+  await apiFetch<void>(`/categorias/${id}`, { method: "DELETE" }, true);
 }
 
 // --- Usuarios (/api/usuarios) ---
@@ -309,7 +395,7 @@ export async function eliminarUsuarioApi(id: number): Promise<void> {
   await apiFetch<void>(`/usuarios/${id}`, { method: "DELETE" }, true);
 }
 
-// --- Carrito persistente en PostgreSQL (/api/carrito) ---
+// --- Carrito y Checkout (/api/carrito) ---
 
 export async function obtenerCarritoApi(): Promise<ItemCarrito[]> {
   return apiFetch<ItemCarrito[]>("/carrito", {}, true);
@@ -351,10 +437,27 @@ export async function vaciarCarritoApi(): Promise<void> {
   await apiFetch<void>("/carrito", { method: "DELETE" }, true);
 }
 
-export async function finalizarCompraApi(): Promise<void> {
-  await apiFetch<void>("/carrito/checkout", { method: "POST" }, true);
+export async function finalizarCompraApi(payload: CheckoutPayload): Promise<Boleta> {
+  return apiFetch<Boleta>(
+    "/carrito/checkout",
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    },
+    true
+  );
 }
 
 export function cantidadTotalCarrito(items: ItemCarrito[]): number {
   return items.reduce((acc, item) => acc + item.cantidad, 0);
+}
+
+// --- Boletas / Órdenes (/api/boletas) ---
+
+export async function obtenerBoletasApi(): Promise<Boleta[]> {
+  return apiFetch<Boleta[]>("/boletas", {}, true);
+}
+
+export async function obtenerMisBoletasApi(): Promise<Boleta[]> {
+  return apiFetch<Boleta[]>("/boletas/mis-boletas", {}, true);
 }

@@ -3,6 +3,9 @@ import { Routes, Route, useNavigate } from "react-router-dom";
 import Navbar from "./components/Navbar";
 import Inicio from "./components/Inicio";
 import Catalogo from "./components/Catalogo";
+import Categorias from "./components/Categorias";
+import Ofertas from "./components/Ofertas";
+import Checkout from "./components/Checkout";
 import SobreNosotros from "./components/SobreNosotros";
 import Contacto from "./components/Contacto";
 import Blog from "./components/Blog";
@@ -27,6 +30,9 @@ import {
   cantidadTotalCarrito,
   getCurrentUser,
   logoutUser,
+  SESION_EXPIRADA_EVENT,
+  type Boleta,
+  type CheckoutPayload,
   type Juego,
   type ItemCarrito,
   type Usuario,
@@ -57,6 +63,23 @@ function App() {
     },
     []
   );
+
+  useEffect(() => {
+    const manejarExpiracion = () => {
+      setUsuarioActual(null);
+      setCarrito([]);
+      mostrarAlerta(
+        "warning",
+        "Tu sesión ha expirado. Por favor inicia sesión nuevamente."
+      );
+      navigate("/login");
+    };
+
+    window.addEventListener(SESION_EXPIRADA_EVENT, manejarExpiracion);
+    return () => {
+      window.removeEventListener(SESION_EXPIRADA_EVENT, manejarExpiracion);
+    };
+  }, [mostrarAlerta, navigate]);
 
   useEffect(() => {
     let activo = true;
@@ -99,7 +122,10 @@ function App() {
     };
   }, [usuarioActual]);
 
-  const agregarJuegoAlCarrito = async (juego: Juego, cantidad: number = 1) => {
+  const agregarJuegoAlCarrito = async (
+    juego: Juego,
+    cantidad: number = 1
+  ): Promise<boolean> => {
     if (!usuarioActual) {
       mostrarAlerta(
         "warning",
@@ -107,7 +133,7 @@ function App() {
       );
       setJuegoSeleccionado(null);
       navigate("/login");
-      return;
+      return false;
     }
     try {
       const nuevoCarrito = await agregarAlCarritoApi(juego.id, cantidad);
@@ -116,11 +142,13 @@ function App() {
         "success",
         `${juego.nombre} (x${cantidad}) se agregó al carrito con éxito.`
       );
+      return true;
     } catch (err) {
       mostrarAlerta(
         "danger",
         err instanceof Error ? err.message : "No se pudo agregar al carrito."
       );
+      return false;
     }
   };
 
@@ -160,22 +188,17 @@ function App() {
     }
   };
 
-  const finalizarCompra = async () => {
-    try {
-      await finalizarCompraApi();
-      setCarrito([]);
-      setCarritoAbierto(false);
-      setRecargaCatalogo((v) => v + 1);
-      mostrarAlerta(
-        "success",
-        `¡Compra exitosa, ${usuarioActual?.nombre ?? ""}! Tus juegos ya están disponibles.`
-      );
-    } catch (err) {
-      mostrarAlerta(
-        "danger",
-        err instanceof Error ? err.message : "No se pudo procesar la compra."
-      );
-    }
+  const confirmarPagoCheckout = async (
+    payload: CheckoutPayload
+  ): Promise<Boleta> => {
+    const boleta = await finalizarCompraApi(payload);
+    setCarrito([]);
+    setRecargaCatalogo((v) => v + 1);
+    mostrarAlerta(
+      "success",
+      `¡Compra #${boleta.numeroOrden} registrada exitosamente en PostgreSQL!`
+    );
+    return boleta;
   };
 
   const manejarIniciarSesionExitoso = (usuario: Usuario, destino: string) => {
@@ -192,6 +215,9 @@ function App() {
   };
 
   const totalUnidadesCarrito = cantidadTotalCarrito(carrito);
+  const juegoDetalleActual = juegoSeleccionado
+    ? juegos.find((j) => j.id === juegoSeleccionado.id) ?? juegoSeleccionado
+    : null;
 
   return (
     <div className="d-flex flex-column min-vh-100">
@@ -240,6 +266,38 @@ function App() {
               />
             }
           />
+          <Route
+            path="/categorias"
+            element={
+              <Categorias
+                juegos={juegos}
+                cargando={cargandoJuegos}
+                alComprar={(j) => void agregarJuegoAlCarrito(j, 1)}
+                alSeleccionar={(j) => setJuegoSeleccionado(j)}
+              />
+            }
+          />
+          <Route
+            path="/ofertas"
+            element={
+              <Ofertas
+                juegos={juegos}
+                cargando={cargandoJuegos}
+                alComprar={(j) => void agregarJuegoAlCarrito(j, 1)}
+                alSeleccionar={(j) => setJuegoSeleccionado(j)}
+              />
+            }
+          />
+          <Route
+            path="/checkout"
+            element={
+              <Checkout
+                usuarioActual={usuarioActual}
+                carrito={carrito}
+                alConfirmarPago={confirmarPagoCheckout}
+              />
+            }
+          />
           <Route path="/nosotros" element={<SobreNosotros />} />
           <Route path="/blog" element={<Blog />} />
           <Route path="/contacto" element={<Contacto />} />
@@ -265,12 +323,12 @@ function App() {
         </Routes>
       </main>
 
-      {juegoSeleccionado && (
+      {juegoDetalleActual && (
         <ModalDetalle
-          key={juegoSeleccionado.id}
-          juego={juegoSeleccionado}
+          key={juegoDetalleActual.id}
+          juego={juegoDetalleActual}
           alCerrar={() => setJuegoSeleccionado(null)}
-          alComprar={(j, cant) => void agregarJuegoAlCarrito(j, cant)}
+          alComprar={agregarJuegoAlCarrito}
           alIrCarrito={() => setCarritoAbierto(true)}
         />
       )}
@@ -283,7 +341,6 @@ function App() {
         alCambiarCantidad={(id, cant) => void cambiarCantidad(id, cant)}
         alEliminar={(id) => void eliminarJuegoDelCarrito(id)}
         alVaciar={() => void vaciarElCarrito()}
-        alFinalizarCompra={() => void finalizarCompra()}
       />
 
       <Footer

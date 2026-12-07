@@ -49,32 +49,39 @@ public class AuthService {
             throw new IllegalArgumentException("La solicitud de registro es obligatoria.");
         }
 
-        String runLimpio = limpiarTexto(request.run()).replaceAll("[^0-9kK]", "").toUpperCase();
-        String correoLimpio = limpiarTexto(request.correo()).toLowerCase();
-        String nombreLimpio = limpiarTexto(request.nombre());
-        String apellidosLimpios = limpiarTexto(request.apellidos());
-        String password = request.password() != null ? request.password().trim() : "";
+        String runLimpio = ValidacionUtil.limpiar(request.run()).toUpperCase();
+        String correoLimpio = ValidacionUtil.limpiar(request.correo()).toLowerCase();
+        String nombreLimpio = ValidacionUtil.limpiar(request.nombre());
+        String apellidosLimpios = ValidacionUtil.limpiar(request.apellidos());
+        String password = ValidacionUtil.limpiar(request.password());
+        String region = ValidacionUtil.limpiar(request.region());
+        String comuna = ValidacionUtil.limpiar(request.comuna());
+        String direccion = ValidacionUtil.limpiar(request.direccion());
 
-        if (runLimpio.isEmpty()) {
-            throw new IllegalArgumentException("El RUN es obligatorio.");
+        if (!ValidacionUtil.esRunValido(runLimpio)) {
+            throw new IllegalArgumentException("El RUN no es válido. Ingresa de 7 a 9 caracteres sin puntos ni guion.");
         }
-        if (nombreLimpio.isEmpty() || apellidosLimpios.isEmpty()) {
-            throw new IllegalArgumentException("El nombre y los apellidos son obligatorios.");
+        if (nombreLimpio.isEmpty() || nombreLimpio.length() > 50) {
+            throw new IllegalArgumentException("El nombre es obligatorio y no puede superar los 50 caracteres.");
         }
-        if (correoLimpio.isEmpty()) {
-            throw new IllegalArgumentException("El correo es obligatorio.");
+        if (apellidosLimpios.isEmpty() || apellidosLimpios.length() > 100) {
+            throw new IllegalArgumentException("Los apellidos son obligatorios y no pueden superar los 100 caracteres.");
         }
-        if (password.length() < 4 || password.length() > 10) {
+        if (!ValidacionUtil.esCorreoInstitucionalValido(correoLimpio)) {
+            throw new IllegalArgumentException("El correo debe ser @duoc.cl, @profesor.duoc.cl o @gmail.com (máx. 100 caracteres).");
+        }
+        if (!ValidacionUtil.esPasswordValida(password)) {
             throw new IllegalArgumentException("La contraseña debe tener entre 4 y 10 caracteres.");
         }
-        if (limpiarTexto(request.region()).isEmpty()
-                || limpiarTexto(request.comuna()).isEmpty()
-                || limpiarTexto(request.direccion()).isEmpty()) {
-            throw new IllegalArgumentException("La región, comuna y dirección son obligatorias.");
+        if (region.isEmpty() || comuna.isEmpty()) {
+            throw new IllegalArgumentException("La región y la comuna son obligatorias.");
+        }
+        if (direccion.isEmpty() || direccion.length() > 300) {
+            throw new IllegalArgumentException("La dirección es obligatoria y no puede superar los 300 caracteres.");
         }
 
         if (usuarioRepository.existsByCorreoIgnoreCase(correoLimpio)) {
-            throw new IllegalArgumentException("Ya existe una cuenta con este correo.");
+            throw new IllegalArgumentException("Ya existe una cuenta registrada con este correo.");
         }
         if (usuarioRepository.existsByRunIgnoreCase(runLimpio)) {
             throw new IllegalArgumentException("Este RUN ya está registrado en el sistema.");
@@ -89,11 +96,11 @@ public class AuthService {
                 apellidosLimpios,
                 correoLimpio,
                 passwordEncoder.encode(password),
-                limpiarTexto(request.fechaNacimiento()),
-                limpiarTexto(request.region()),
-                limpiarTexto(request.comuna()),
-                limpiarTexto(request.direccion()),
-                limpiarTexto(request.telefono())
+                ValidacionUtil.limpiar(request.fechaNacimiento()),
+                region,
+                comuna,
+                direccion,
+                ValidacionUtil.limpiar(request.telefono())
         );
         usuario.getRoles().add(rolCliente);
 
@@ -110,10 +117,18 @@ public class AuthService {
             throw new IllegalArgumentException("Debe ingresar correo y contraseña.");
         }
 
-        String correoLimpio = request.correo().trim().toLowerCase();
+        String correoLimpio = ValidacionUtil.limpiar(request.correo()).toLowerCase();
+        String passwordLimpia = ValidacionUtil.limpiar(request.password());
+
+        if (!ValidacionUtil.esCorreoInstitucionalValido(correoLimpio)) {
+            throw new IllegalArgumentException("El correo debe pertenecer a @duoc.cl, @profesor.duoc.cl o @gmail.com.");
+        }
+        if (!ValidacionUtil.esPasswordValida(passwordLimpia)) {
+            throw new IllegalArgumentException("La contraseña debe tener entre 4 y 10 caracteres.");
+        }
 
         authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(correoLimpio, request.password().trim())
+                new UsernamePasswordAuthenticationToken(correoLimpio, passwordLimpia)
         );
 
         Usuario usuario = usuarioRepository.findByCorreoIgnoreCase(correoLimpio)
@@ -138,11 +153,11 @@ public class AuthService {
                 usuario.getNombre(),
                 usuario.getApellidos(),
                 usuario.getCorreo(),
+                usuario.getRegion(),
+                usuario.getComuna(),
+                usuario.getDireccion(),
+                usuario.getTelefono(),
                 roles
         );
-    }
-
-    private String limpiarTexto(String valor) {
-        return valor == null ? "" : valor.trim();
     }
 }

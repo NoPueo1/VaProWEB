@@ -50,14 +50,14 @@ public class JuegoController {
     }
 
     @PostMapping
-    @Operation(summary = "Crear un nuevo juego", description = "Registra un nuevo juego en la BD (requiere ROLE_ADMIN o ROLE_VENDEDOR).")
+    @Operation(summary = "Crear un nuevo juego", description = "Registra un nuevo juego en la BD (requiere ROLE_ADMIN).")
     @ApiResponse(responseCode = "201", description = "Juego creado")
     public ResponseEntity<Juego> crearJuego(@RequestBody Juego juego) {
         return ResponseEntity.status(HttpStatus.CREATED).body(juegoService.guardar(juego));
     }
 
     @PutMapping("/{id}")
-    @Operation(summary = "Actualizar un juego por ID", description = "Actualiza los datos de un juego existente (requiere ROLE_ADMIN o ROLE_VENDEDOR).")
+    @Operation(summary = "Actualizar un juego por ID", description = "Actualiza los datos de un juego existente (requiere ROLE_ADMIN).")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Juego modificado"),
         @ApiResponse(responseCode = "404", description = "Juego no encontrado")
@@ -67,7 +67,7 @@ public class JuegoController {
     }
 
     @DeleteMapping("/{id}")
-    @Operation(summary = "Eliminar un juego por ID", description = "Elimina un juego de la BD (requiere ROLE_ADMIN o ROLE_VENDEDOR).")
+    @Operation(summary = "Eliminar un juego por ID", description = "Elimina un juego de la BD (requiere ROLE_ADMIN).")
     @ApiResponses({
         @ApiResponse(responseCode = "204", description = "Juego eliminado"),
         @ApiResponse(responseCode = "404", description = "Juego no encontrado")

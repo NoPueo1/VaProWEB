@@ -5,6 +5,7 @@ interface Props {
   children: ReactNode;
   alHacerClick?: () => void;
   tipo?: "button" | "submit" | "reset";
+  deshabilitado?: boolean;
 }
 
 function Boton({
@@ -12,9 +13,15 @@ function Boton({
   children,
   alHacerClick,
   tipo = "button",
+  deshabilitado = false,
 }: Props) {
   return (
-    <button type={tipo} className={clase} onClick={alHacerClick}>
+    <button
+      type={tipo}
+      className={clase}
+      onClick={alHacerClick}
+      disabled={deshabilitado}
+    >
       {children}
     </button>
   );

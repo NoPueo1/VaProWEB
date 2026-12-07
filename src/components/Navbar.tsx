@@ -1,6 +1,6 @@
 import { Link, useLocation } from "react-router-dom";
 import { PAGINAS } from "../data/Paginas";
-import { tieneAccesoPanel, type Usuario } from "../services/api";
+import { esAdmin, tieneAccesoPanel, type Usuario } from "../services/api";
 import Boton from "./Boton";
 import Insignia from "./Insignia";
 
@@ -19,11 +19,15 @@ function Navbar({
 }: Props) {
   const { pathname } = useLocation();
   const mostrarPanel = tieneAccesoPanel(usuarioActual);
+  const textoPanel = esAdmin(usuarioActual) ? "Panel Admin" : "Panel Vendedor";
 
   return (
     <header className="py-3 mb-4">
-      <div className="container-fluid d-flex flex-wrap align-items-center justify-content-center justify-content-md-between">
-        <div className="col-md-3 mb-2 mb-md-0">
+      <nav
+        className="container-fluid d-flex flex-wrap align-items-center justify-content-center justify-content-lg-between gap-2"
+        aria-label="Navegación principal"
+      >
+        <div>
           <Link
             to="/"
             className="d-inline-flex align-items-center text-decoration-none brand-container"
@@ -41,7 +45,7 @@ function Navbar({
           </Link>
         </div>
 
-        <ul className="nav col-12 col-md-auto mb-2 justify-content-center mb-md-0">
+        <ul className="nav justify-content-center">
           {PAGINAS.map((pag) => (
             <li key={pag.ruta} className="nav-item">
               <Link
@@ -56,9 +60,9 @@ function Navbar({
           ))}
         </ul>
 
-        <div className="col-md-4 text-end d-flex align-items-center justify-content-end">
+        <div className="d-flex flex-wrap align-items-center justify-content-end gap-2">
           <Boton
-            clase="btn btn-outline-light me-2 position-relative"
+            clase="btn btn-outline-light position-relative"
             alHacerClick={alAbrirCarrito}
           >
             Carrito
@@ -70,10 +74,10 @@ function Navbar({
           </Boton>
 
           {!usuarioActual ? (
-            <div className="d-inline-flex align-items-center">
+            <div className="d-inline-flex align-items-center gap-2">
               <Link
                 to="/login"
-                className={`btn btn-outline-light me-2 ${
+                className={`btn btn-outline-light ${
                   pathname === "/login" ? "active" : ""
                 }`}
               >
@@ -89,18 +93,18 @@ function Navbar({
               </Link>
             </div>
           ) : (
-            <div className="d-inline-flex align-items-center">
-              <span className="text-light me-2 small">
+            <div className="d-inline-flex flex-wrap align-items-center gap-2">
+              <span className="text-light small">
                 Hola, <strong>{usuarioActual.nombre}</strong>
               </span>
               {mostrarPanel && (
                 <Link
                   to="/admin"
-                  className={`btn btn-sm btn-outline-info me-2 fw-bold ${
+                  className={`btn btn-sm btn-outline-info fw-bold ${
                     pathname === "/admin" ? "active" : ""
                   }`}
                 >
-                  Panel Admin
+                  {textoPanel}
                 </Link>
               )}
               <button
@@ -113,7 +117,7 @@ function Navbar({
             </div>
           )}
         </div>
-      </div>
+      </nav>
     </header>
   );
 }

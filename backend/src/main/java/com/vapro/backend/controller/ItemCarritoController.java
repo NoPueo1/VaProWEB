@@ -2,6 +2,7 @@ package com.vapro.backend.controller;
 
 import java.util.List;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -13,8 +14,10 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.vapro.backend.dto.BoletaResponse;
 import com.vapro.backend.dto.CarritoItemRequest;
 import com.vapro.backend.dto.CarritoItemResponse;
+import com.vapro.backend.dto.CheckoutRequest;
 import com.vapro.backend.service.ItemCarritoService;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -70,9 +73,12 @@ public class ItemCarritoController {
     }
 
     @PostMapping("/checkout")
-    @Operation(summary = "Finalizar compra", description = "Descuenta el stock de los juegos comprados y vacía el carrito del usuario.")
-    public ResponseEntity<Void> finalizarCompra(Authentication authentication) {
-        itemCarritoService.finalizarCompra(authentication.getName());
-        return ResponseEntity.ok().build();
+    @Operation(summary = "Finalizar compra y emitir boleta", description = "Descuenta stock, genera la boleta con su detalle en PostgreSQL y vacía el carrito.")
+    public ResponseEntity<BoletaResponse> finalizarCompra(
+            Authentication authentication,
+            @RequestBody(required = false) CheckoutRequest request
+    ) {
+        BoletaResponse boleta = itemCarritoService.finalizarCompra(authentication.getName(), request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(boleta);
     }
 }

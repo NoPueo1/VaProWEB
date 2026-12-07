@@ -5,7 +5,7 @@ export interface Pagina {
 
 export const PAGINAS: Pagina[] = [
   {
-    nombre: "Página Principal",
+    nombre: "Inicio",
     ruta: "/",
   },
   {
@@ -13,12 +13,20 @@ export const PAGINAS: Pagina[] = [
     ruta: "/productos",
   },
   {
-    nombre: "Sobre Nosotros",
-    ruta: "/nosotros",
+    nombre: "Categorías",
+    ruta: "/categorias",
+  },
+  {
+    nombre: "Ofertas",
+    ruta: "/ofertas",
   },
   {
     nombre: "Blog",
     ruta: "/blog",
+  },
+  {
+    nombre: "Nosotros",
+    ruta: "/nosotros",
   },
   {
     nombre: "Contacto",

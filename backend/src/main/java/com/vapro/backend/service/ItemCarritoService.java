@@ -1,16 +1,23 @@
 package com.vapro.backend.service;
 
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.NoSuchElementException;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.vapro.backend.dto.BoletaResponse;
 import com.vapro.backend.dto.CarritoItemRequest;
 import com.vapro.backend.dto.CarritoItemResponse;
+import com.vapro.backend.dto.CheckoutRequest;
+import com.vapro.backend.model.Boleta;
+import com.vapro.backend.model.DetalleBoleta;
 import com.vapro.backend.model.ItemCarrito;
 import com.vapro.backend.model.Juego;
 import com.vapro.backend.model.Usuario;
+import com.vapro.backend.repository.BoletaRepository;
 import com.vapro.backend.repository.ItemCarritoRepository;
 import com.vapro.backend.repository.JuegoRepository;
 import com.vapro.backend.repository.UsuarioRepository;
@@ -18,18 +25,23 @@ import com.vapro.backend.repository.UsuarioRepository;
 @Service
 public class ItemCarritoService {
 
+    private static final DateTimeFormatter FORMATO_ORDEN = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
+
     private final ItemCarritoRepository itemCarritoRepository;
     private final UsuarioRepository usuarioRepository;
     private final JuegoRepository juegoRepository;
+    private final BoletaRepository boletaRepository;
 
     public ItemCarritoService(
             ItemCarritoRepository itemCarritoRepository,
             UsuarioRepository usuarioRepository,
-            JuegoRepository juegoRepository
+            JuegoRepository juegoRepository,
+            BoletaRepository boletaRepository
     ) {
         this.itemCarritoRepository = itemCarritoRepository;
         this.usuarioRepository = usuarioRepository;
         this.juegoRepository = juegoRepository;
+        this.boletaRepository = boletaRepository;
     }
 
     public List<CarritoItemResponse> obtenerPorCorreo(String correo) {
@@ -103,7 +115,7 @@ public class ItemCarritoService {
     }
 
     @Transactional
-    public void finalizarCompra(String correo) {
+    public BoletaResponse finalizarCompra(String correo, CheckoutRequest request) {
         Usuario usuario = buscarUsuario(correo);
         List<ItemCarrito> items = itemCarritoRepository.findByUsuarioOrderByIdAsc(usuario);
 
@@ -111,6 +123,40 @@ public class ItemCarritoService {
             throw new IllegalArgumentException("El carrito está vacío.");
         }
 
+        String direccion = (request != null && !ValidacionUtil.limpiar(request.direccionEntrega()).isEmpty())
+                ? ValidacionUtil.limpiar(request.direccionEntrega())
+                : usuario.getDireccion();
+        String region = (request != null && !ValidacionUtil.limpiar(request.regionEntrega()).isEmpty())
+                ? ValidacionUtil.limpiar(request.regionEntrega())
+                : usuario.getRegion();
+        String comuna = (request != null && !ValidacionUtil.limpiar(request.comunaEntrega()).isEmpty())
+                ? ValidacionUtil.limpiar(request.comunaEntrega())
+                : usuario.getComuna();
+        String indicaciones = (request != null) ? ValidacionUtil.limpiar(request.indicaciones()) : "";
+
+        if (direccion.isEmpty() || direccion.length() > 300) {
+            throw new IllegalArgumentException("La dirección de entrega es obligatoria y no puede superar los 300 caracteres.");
+        }
+        if (region.isEmpty() || comuna.isEmpty()) {
+            throw new IllegalArgumentException("La región y comuna de entrega son obligatorias.");
+        }
+        if (indicaciones.length() > 300) {
+            throw new IllegalArgumentException("Las indicaciones no pueden superar los 300 caracteres.");
+        }
+
+        LocalDateTime ahora = LocalDateTime.now();
+        Boleta boleta = new Boleta();
+        boleta.setNumeroOrden("ORD-" + ahora.format(FORMATO_ORDEN) + "-" + usuario.getId());
+        boleta.setFecha(ahora);
+        boleta.setUsuario(usuario);
+        boleta.setNombreCliente(usuario.getNombre() + " " + usuario.getApellidos());
+        boleta.setCorreoCliente(usuario.getCorreo());
+        boleta.setDireccionEntrega(direccion);
+        boleta.setRegionEntrega(region);
+        boleta.setComunaEntrega(comuna);
+        boleta.setIndicaciones(indicaciones);
+
+        int total = 0;
         for (ItemCarrito item : items) {
             Juego juego = item.getJuego();
             if (juego.getStock() < item.getCantidad()) {
@@ -120,9 +166,26 @@ public class ItemCarritoService {
             }
             juego.setStock(juego.getStock() - item.getCantidad());
             juegoRepository.save(juego);
+
+            int subtotal = juego.getPrecio() * item.getCantidad();
+            total += subtotal;
+
+            boleta.agregarDetalle(new DetalleBoleta(
+                    juego,
+                    juego.getCodigo(),
+                    juego.getNombre(),
+                    juego.getImagen(),
+                    juego.getPrecio(),
+                    item.getCantidad(),
+                    subtotal
+            ));
         }
 
+        boleta.setTotal(total);
+        Boleta guardada = boletaRepository.save(boleta);
         itemCarritoRepository.deleteByUsuarioId(usuario.getId());
+
+        return BoletaResponse.fromEntity(guardada);
     }
 
     private Usuario buscarUsuario(String correo) {

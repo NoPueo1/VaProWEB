@@ -1,13 +1,13 @@
 import { useState } from "react";
 import type { Juego } from "../services/api";
-import { formatoPesos } from "../services/validations";
+import { calcularPrecioOriginal, formatoPesos } from "../services/validations";
 import Boton from "./Boton";
 import Insignia from "./Insignia";
 
 interface Props {
   juego: Juego | null;
   alCerrar: () => void;
-  alComprar: (juego: Juego, cantidad: number) => void;
+  alComprar: (juego: Juego, cantidad: number) => Promise<boolean>;
   alIrCarrito?: () => void;
 }
 
@@ -20,16 +20,23 @@ function ModalDetalle({ juego, alCerrar, alComprar, alIrCarrito }: Props) {
 
   if (!juego) return null;
 
+  const agotado = juego.stock <= 0;
+  const tieneDescuento = juego.descuento > 0 && juego.precio > 0;
+  const precioAntes = calcularPrecioOriginal(juego.precio, juego.descuento);
+
   const miniaturas = [juego.imagen, juego.gameplay].filter(
     (src, idx, arr) => Boolean(src) && arr.indexOf(src) === idx
   );
 
-  const manejarAgregar = () => {
-    alComprar(juego, cantidad);
-    setAgregado(true);
-    setTimeout(() => {
-      setAgregado(false);
-    }, 4000);
+  const manejarAgregar = async () => {
+    if (agotado) return;
+    const ok = await alComprar(juego, cantidad);
+    if (ok) {
+      setAgregado(true);
+      setTimeout(() => {
+        setAgregado(false);
+      }, 4000);
+    }
   };
 
   return (
@@ -65,7 +72,7 @@ function ModalDetalle({ juego, alCerrar, alComprar, alIrCarrito }: Props) {
                 <div className="d-flex gap-2">
                   {miniaturas.map((src, idx) => (
                     <img
-                      key={idx}
+                      key={src}
                       src={src}
                       alt={`Miniatura ${idx + 1}`}
                       className={`img-thumbnail bg-dark border-secondary miniatura-galeria ${
@@ -91,6 +98,11 @@ function ModalDetalle({ juego, alCerrar, alComprar, alIrCarrito }: Props) {
                         {tag}
                       </Insignia>
                     ))}
+                    {tieneDescuento && (
+                      <Insignia clase="badge bg-success">
+                        -{juego.descuento}% Oferta
+                      </Insignia>
+                    )}
                   </div>
 
                   <h2 className="fw-bold text-white mb-2">{juego.nombre}</h2>
@@ -114,54 +126,61 @@ function ModalDetalle({ juego, alCerrar, alComprar, alIrCarrito }: Props) {
                     <li>
                       <strong>Distribuidor:</strong> VaPro Corporation
                     </li>
-                    <li>
-                      <strong>Año:</strong> 2026
-                    </li>
                   </ul>
 
                   <div
                     className="mt-auto p-3 rounded-2 border border-secondary border-opacity-25"
                     style={{ backgroundColor: "#14111f" }}
                   >
+                    {tieneDescuento && (
+                      <small className="text-white-50 text-decoration-line-through d-block">
+                        Antes: {formatoPesos(precioAntes)}
+                      </small>
+                    )}
                     <h3 className="fw-bold text-warning mb-3">
                       {formatoPesos(juego.precio)}
                     </h3>
 
-                    <div className="d-flex align-items-center mb-3">
-                      <label
-                        htmlFor="modal-cantidad"
-                        className="form-label text-white-50 small mb-0 me-3"
-                      >
-                        Copias:
-                      </label>
-                      <input
-                        type="number"
-                        id="modal-cantidad"
-                        className="form-control text-center fw-bold"
-                        value={cantidad}
-                        min={1}
-                        max={Math.max(1, Math.min(10, juego.stock))}
-                        style={{ width: "80px" }}
-                        onChange={(e) =>
-                          setCantidad(
-                            Math.max(
-                              1,
-                              Math.min(
-                                Math.max(1, Math.min(10, juego.stock)),
-                                Number(e.target.value) || 1
+                    {!agotado && (
+                      <div className="d-flex align-items-center mb-3">
+                        <label
+                          htmlFor="modal-cantidad"
+                          className="form-label text-white-50 small mb-0 me-3"
+                        >
+                          Copias:
+                        </label>
+                        <input
+                          type="number"
+                          id="modal-cantidad"
+                          className="form-control text-center fw-bold"
+                          value={cantidad}
+                          min={1}
+                          max={Math.min(10, juego.stock)}
+                          style={{ width: "80px" }}
+                          onChange={(e) =>
+                            setCantidad(
+                              Math.max(
+                                1,
+                                Math.min(
+                                  Math.min(10, juego.stock),
+                                  Number(e.target.value) || 1
+                                )
                               )
                             )
-                          )
-                        }
-                      />
-                    </div>
+                          }
+                        />
+                      </div>
+                    )}
 
                     <Boton
                       tipo="button"
-                      clase="btn btn-morado w-100 fw-bold py-2"
-                      alHacerClick={manejarAgregar}
+                      clase={`btn w-100 fw-bold py-2 ${
+                        agotado ? "btn-secondary" : "btn-morado"
+                      }`}
+                      deshabilitado={agotado}
+                      alHacerClick={() => void manejarAgregar()}
                     >
-                      {juego.stock > 0 ? "Añadir al carrito" : "Sin stock"}
+                      {agotado ? "Sin stock disponible" : "Añadir al carrito"}
                     </Boton>
 
                     {agregado && (

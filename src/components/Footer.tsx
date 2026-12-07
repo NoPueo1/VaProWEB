@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { PAGINAS } from "../data/Paginas";
-import { tieneAccesoPanel, type Usuario } from "../services/api";
+import { esAdmin, tieneAccesoPanel, type Usuario } from "../services/api";
 
 interface Props {
   usuarioActual: Usuario | null;
@@ -8,6 +8,10 @@ interface Props {
 }
 
 function Footer({ usuarioActual, alAbrirCarrito }: Props) {
+  const textoPanel = esAdmin(usuarioActual)
+    ? "Panel Administrador"
+    : "Panel Vendedor";
+
   return (
     <footer className="py-5 mt-auto">
       <div className="container">
@@ -32,11 +36,14 @@ function Footer({ usuarioActual, alAbrirCarrito }: Props) {
               &copy; 2026 Provoste-Vasquez Corporation. Todos los derechos reservados.
             </p>
             <p className="text-white-50 small mb-0">
-              Todos los juegos en venta siguen las normativas de venta vigentes en la legislación chilena.
+              Todos los juegos en venta siguen las normativas vigentes en la legislación chilena.
             </p>
           </div>
 
-          <div className="col-12 col-md-5 col-lg-4">
+          <nav
+            className="col-12 col-md-5 col-lg-4"
+            aria-label="Enlaces del pie de página"
+          >
             <h5 className="text-white">Enlaces del Sitio</h5>
             <ul className="nav flex-column">
               {PAGINAS.map((pag) => (
@@ -64,12 +71,12 @@ function Footer({ usuarioActual, alAbrirCarrito }: Props) {
                     to="/admin"
                     className="nav-link p-0 text-light fw-bold bg-transparent border-0 text-start"
                   >
-                    Panel Administrador
+                    {textoPanel}
                   </Link>
                 </li>
               )}
             </ul>
-          </div>
+          </nav>
         </div>
       </div>
     </footer>

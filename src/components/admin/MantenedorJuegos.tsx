@@ -2,8 +2,10 @@ import { useState, useEffect } from "react";
 import type { FormEvent, ChangeEvent } from "react";
 import {
   obtenerJuegosApi,
+  obtenerCategoriasApi,
   guardarJuegoApi,
   eliminarJuegoApi,
+  type Categoria,
   type Juego,
 } from "../../services/api";
 import { formatoPesos } from "../../services/validations";
@@ -11,15 +13,31 @@ import Insignia from "../Insignia";
 
 interface Props {
   alActualizarCatalogo: () => void;
+  soloLectura?: boolean;
 }
 
-function MantenedorJuegos({ alActualizarCatalogo }: Props) {
+const CATEGORIAS_RESPALDO = [
+  "Acción",
+  "Aventura",
+  "Horror",
+  "Deportes",
+  "Lucha",
+  "Casual",
+  "Carreras",
+  "Estrategia",
+  "Plataformas",
+];
+
+function MantenedorJuegos({ alActualizarCatalogo, soloLectura = false }: Props) {
   const [juegos, setJuegos] = useState<Juego[]>([]);
+  const [categoriasBd, setCategoriasBd] = useState<Categoria[]>([]);
   const [cargando, setCargando] = useState(true);
   const [errorLista, setErrorLista] = useState<string | null>(null);
   const [recarga, setRecarga] = useState(0);
   const [busqueda, setBusqueda] = useState("");
+  const [soloCriticos, setSoloCriticos] = useState(false);
 
+  const [juegoDetalle, setJuegoDetalle] = useState<Juego | null>(null);
   const [modalAbierto, setModalAbierto] = useState(false);
   const [esEdicion, setEsEdicion] = useState(false);
   const [errorModal, setErrorModal] = useState<string | null>(null);
@@ -29,18 +47,22 @@ function MantenedorJuegos({ alActualizarCatalogo }: Props) {
   const [nombre, setNombre] = useState("");
   const [categoria, setCategoria] = useState("Acción");
   const [descripcion, setDescripcion] = useState("");
-  const [precio, setPrecio] = useState<number | string>("");
-  const [stock, setStock] = useState<number | string>(10);
-  const [stockCritico, setStockCritico] = useState<number | string>(3);
+  const [precio, setPrecio] = useState<string>("");
+  const [descuento, setDescuento] = useState<string>("0");
+  const [stock, setStock] = useState<string>("10");
+  const [stockCritico, setStockCritico] = useState<string>("3");
   const [imagen, setImagen] = useState("/Assets/logo.png");
   const [imagenUrl, setImagenUrl] = useState("");
+  const [gameplayOriginal, setGameplayOriginal] = useState("");
+  const [etiquetasOriginales, setEtiquetasOriginales] = useState<string[]>([]);
 
   useEffect(() => {
     let activo = true;
-    obtenerJuegosApi()
-      .then((lista) => {
+    Promise.all([obtenerJuegosApi(), obtenerCategoriasApi().catch(() => [])])
+      .then(([listaJuegos, listaCats]) => {
         if (activo) {
-          setJuegos(lista);
+          setJuegos(listaJuegos);
+          setCategoriasBd(listaCats);
           setErrorLista(null);
         }
       })
@@ -59,6 +81,11 @@ function MantenedorJuegos({ alActualizarCatalogo }: Props) {
     };
   }, [recarga]);
 
+  const opcionesCategorias =
+    categoriasBd.length > 0
+      ? categoriasBd.map((c) => c.nombre)
+      : CATEGORIAS_RESPALDO;
+
   const refrescar = () => {
     setRecarga((v) => v + 1);
     alActualizarCatalogo();
@@ -70,13 +97,16 @@ function MantenedorJuegos({ alActualizarCatalogo }: Props) {
     setId(undefined);
     setCodigo("");
     setNombre("");
-    setCategoria("Acción");
+    setCategoria(opcionesCategorias[0] || "Acción");
     setDescripcion("");
     setPrecio("");
-    setStock(10);
-    setStockCritico(3);
+    setDescuento("0");
+    setStock("10");
+    setStockCritico("3");
     setImagen("/Assets/logo.png");
     setImagenUrl("");
+    setGameplayOriginal("");
+    setEtiquetasOriginales([]);
     setModalAbierto(true);
   };
 
@@ -86,13 +116,16 @@ function MantenedorJuegos({ alActualizarCatalogo }: Props) {
     setId(juego.id);
     setCodigo(juego.codigo);
     setNombre(juego.nombre);
-    setCategoria(juego.categoria || "Acción");
+    setCategoria(juego.categoria || opcionesCategorias[0] || "Acción");
     setDescripcion(juego.descripcion || "");
-    setPrecio(juego.precio);
-    setStock(juego.stock);
-    setStockCritico(juego.stockCritico);
+    setPrecio(String(juego.precio));
+    setDescuento(String(juego.descuento ?? 0));
+    setStock(String(juego.stock));
+    setStockCritico(String(juego.stockCritico ?? 0));
     setImagen(juego.imagen || "/Assets/logo.png");
     setImagenUrl(juego.imagen || "");
+    setGameplayOriginal(juego.gameplay || juego.imagen || "/Assets/logo.png");
+    setEtiquetasOriginales(juego.etiquetas);
     setModalAbierto(true);
   };
 
@@ -116,28 +149,86 @@ function MantenedorJuegos({ alActualizarCatalogo }: Props) {
 
     const codigoTrim = codigo.trim().toUpperCase();
     const nombreTrim = nombre.trim();
-    const precioNum = Number(precio);
-    const stockNum = Number(stock);
-    const stockCriticoNum = Number(stockCritico) || 0;
+    const descTrim = descripcion.trim();
+    const precioStr = String(precio).trim();
+    const stockStr = String(stock).trim();
+    const stockCriticoStr = String(stockCritico).trim();
+    const descuentoStr = String(descuento).trim();
 
-    if (!codigoTrim) {
-      setErrorModal("Debes ingresar el código del juego.");
+    if (codigoTrim.length < 3) {
+      setErrorModal(
+        "El código del producto es obligatorio y debe tener mínimo 3 caracteres."
+      );
       return;
     }
-    if (!nombreTrim) {
-      setErrorModal("Debes ingresar el nombre del juego.");
+    if (!nombreTrim || nombreTrim.length > 100) {
+      setErrorModal(
+        "El nombre es obligatorio y no puede superar los 100 caracteres."
+      );
       return;
     }
-    if (isNaN(precioNum) || precioNum <= 0) {
-      setErrorModal("El precio debe ser un número válido mayor a 0.");
+    if (descTrim.length > 500) {
+      setErrorModal("La descripción no puede superar los 500 caracteres.");
       return;
     }
-    if (isNaN(stockNum) || stockNum < 0) {
-      setErrorModal("El stock debe ser un número mayor o igual a 0.");
+    if (precioStr === "" || Number.isNaN(Number(precioStr)) || Number(precioStr) < 0) {
+      setErrorModal(
+        "El precio es obligatorio y debe ser mayor o igual a 0 (0 = producto FREE)."
+      );
+      return;
+    }
+    const precioNum = Math.round(Number(precioStr));
+
+    const stockNum = Number(stockStr);
+    if (
+      stockStr === "" ||
+      Number.isNaN(stockNum) ||
+      !Number.isInteger(stockNum) ||
+      stockNum < 0
+    ) {
+      setErrorModal(
+        "El stock es obligatorio y debe ser un número entero mayor o igual a 0."
+      );
+      return;
+    }
+
+    const stockCriticoNum =
+      stockCriticoStr === "" ? 0 : Number(stockCriticoStr);
+    if (
+      Number.isNaN(stockCriticoNum) ||
+      !Number.isInteger(stockCriticoNum) ||
+      stockCriticoNum < 0
+    ) {
+      setErrorModal(
+        "El stock crítico debe ser un número entero mayor o igual a 0."
+      );
+      return;
+    }
+
+    const descuentoNum = descuentoStr === "" ? 0 : Number(descuentoStr);
+    if (
+      Number.isNaN(descuentoNum) ||
+      !Number.isInteger(descuentoNum) ||
+      descuentoNum < 0 ||
+      descuentoNum > 90
+    ) {
+      setErrorModal("El descuento debe ser un entero entre 0 y 90.");
+      return;
+    }
+
+    if (!categoria) {
+      setErrorModal("Debes seleccionar una categoría.");
       return;
     }
 
     const imagenFinal = imagenUrl.trim() || imagen || "/Assets/logo.png";
+    const gameplayFinal = esEdicion && gameplayOriginal
+      ? gameplayOriginal
+      : imagenFinal;
+    const etiquetasFinales =
+      esEdicion && etiquetasOriginales.length > 0
+        ? Array.from(new Set([categoria, ...etiquetasOriginales.slice(1)]))
+        : [categoria];
 
     try {
       await guardarJuegoApi(
@@ -145,14 +236,15 @@ function MantenedorJuegos({ alActualizarCatalogo }: Props) {
           id,
           codigo: codigoTrim,
           nombre: nombreTrim,
-          descripcion: descripcion.trim(),
+          descripcion: descTrim,
           precio: precioNum,
+          descuento: descuentoNum,
           stock: stockNum,
           stockCritico: stockCriticoNum,
-          categoria: categoria || "Acción",
+          categoria,
           imagen: imagenFinal,
-          gameplay: imagenFinal,
-          etiquetas: [categoria || "Acción"],
+          gameplay: gameplayFinal,
+          etiquetas: etiquetasFinales,
         },
         esEdicion
       );
@@ -178,30 +270,53 @@ function MantenedorJuegos({ alActualizarCatalogo }: Props) {
     }
   };
 
+  const totalCriticos = juegos.filter((j) => j.stock <= j.stockCritico).length;
   const textoBusqueda = busqueda.toLowerCase().trim();
-  const juegosFiltrados = juegos.filter(
-    (j) =>
+  const juegosFiltrados = juegos.filter((j) => {
+    const coincideTexto =
       j.nombre.toLowerCase().includes(textoBusqueda) ||
-      j.codigo.toLowerCase().includes(textoBusqueda)
-  );
+      j.codigo.toLowerCase().includes(textoBusqueda);
+    const coincideCritico = !soloCriticos || j.stock <= j.stockCritico;
+    return coincideTexto && coincideCritico;
+  });
+
+  const alertaStockModal =
+    stock.trim() !== "" &&
+    stockCritico.trim() !== "" &&
+    !Number.isNaN(Number(stock)) &&
+    !Number.isNaN(Number(stockCritico)) &&
+    Number(stock) <= Number(stockCritico);
 
   return (
     <div>
-      <div className="d-flex justify-content-between align-items-center mb-3">
+      <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div>
-          <h3 className="fw-bold mb-0 text-white">Catálogo de Juegos</h3>
+          <h3 className="fw-bold mb-0 text-white">
+            {soloLectura ? "Inventario de Productos" : "Catálogo de Juegos"}
+          </h3>
           <small className="text-white-50">
             {juegos.length} registrados en PostgreSQL
           </small>
         </div>
-        <div>
+        <div className="d-flex gap-2">
           <button
             type="button"
-            className="btn btn-morado"
-            onClick={abrirModalNuevo}
+            className={`btn btn-sm ${
+              soloCriticos ? "btn-danger" : "btn-outline-light"
+            }`}
+            onClick={() => setSoloCriticos((v) => !v)}
           >
-            + Agregar Nuevo Juego
+            Stock Crítico ({totalCriticos})
           </button>
+          {!soloLectura && (
+            <button
+              type="button"
+              className="btn btn-morado"
+              onClick={abrirModalNuevo}
+            >
+              + Agregar Nuevo Juego
+            </button>
+          )}
         </div>
       </div>
 
@@ -215,8 +330,12 @@ function MantenedorJuegos({ alActualizarCatalogo }: Props) {
         <div className="card-body py-2 px-3">
           <div className="row align-items-center">
             <div className="col-12 col-md-6">
+              <label htmlFor="buscar-juego-admin" className="visually-hidden">
+                Buscar juego
+              </label>
               <input
-                type="text"
+                id="buscar-juego-admin"
+                type="search"
                 className="form-control form-control-sm"
                 placeholder="Buscar juego por nombre o código..."
                 value={busqueda}
@@ -239,8 +358,8 @@ function MantenedorJuegos({ alActualizarCatalogo }: Props) {
                   <th>Categoría</th>
                   <th>Precio</th>
                   <th>Stock</th>
-                  <th className="text-end" style={{ width: "160px" }}>
-                    Acciones
+                  <th className="text-end" style={{ width: "210px" }}>
+                    {soloLectura ? "Detalle" : "Acciones"}
                   </th>
                 </tr>
               </thead>
@@ -260,7 +379,7 @@ function MantenedorJuegos({ alActualizarCatalogo }: Props) {
                       colSpan={7}
                       className="text-center text-white-50 py-4"
                     >
-                      No hay juegos en la lista.
+                      No hay juegos que coincidan con el filtro.
                     </td>
                   </tr>
                 ) : (
@@ -286,6 +405,11 @@ function MantenedorJuegos({ alActualizarCatalogo }: Props) {
                         </td>
                         <td>
                           <strong className="text-white">{j.nombre}</strong>
+                          {j.descuento > 0 && (
+                            <Insignia clase="badge bg-success ms-2">
+                              -{j.descuento}%
+                            </Insignia>
+                          )}
                         </td>
                         <td>
                           <Insignia clase="badge bg-secondary">
@@ -308,18 +432,29 @@ function MantenedorJuegos({ alActualizarCatalogo }: Props) {
                         <td className="text-end">
                           <button
                             type="button"
-                            className="btn btn-sm btn-outline-info me-1"
-                            onClick={() => abrirModalEditar(j)}
+                            className="btn btn-sm btn-outline-light me-1"
+                            onClick={() => setJuegoDetalle(j)}
                           >
-                            Editar
+                            Ver
                           </button>
-                          <button
-                            type="button"
-                            className="btn btn-sm btn-outline-danger"
-                            onClick={() => void manejarEliminar(j)}
-                          >
-                            Eliminar
-                          </button>
+                          {!soloLectura && (
+                            <>
+                              <button
+                                type="button"
+                                className="btn btn-sm btn-outline-info me-1"
+                                onClick={() => abrirModalEditar(j)}
+                              >
+                                Editar
+                              </button>
+                              <button
+                                type="button"
+                                className="btn btn-sm btn-outline-danger"
+                                onClick={() => void manejarEliminar(j)}
+                              >
+                                Eliminar
+                              </button>
+                            </>
+                          )}
                         </td>
                       </tr>
                     );
@@ -331,7 +466,92 @@ function MantenedorJuegos({ alActualizarCatalogo }: Props) {
         </div>
       </div>
 
-      {modalAbierto && (
+      {juegoDetalle && (
+        <div
+          className="modal fade show d-block"
+          tabIndex={-1}
+          style={{ backgroundColor: "rgba(0,0,0,0.75)" }}
+        >
+          <div className="modal-dialog modal-dialog-centered modal-lg">
+            <div className="modal-content modal-admin text-white">
+              <div className="modal-header card-header-morado d-flex justify-content-between align-items-center">
+                <h5 className="modal-title mb-0">
+                  Ficha del Producto — {juegoDetalle.nombre}
+                </h5>
+                <button
+                  type="button"
+                  className="btn-close btn-close-white"
+                  aria-label="Cerrar"
+                  onClick={() => setJuegoDetalle(null)}
+                />
+              </div>
+              <div className="modal-body p-4">
+                <div className="row g-4 align-items-center">
+                  <div className="col-md-5">
+                    <img
+                      src={juegoDetalle.imagen}
+                      alt={juegoDetalle.nombre}
+                      className="img-fluid rounded border border-secondary w-100"
+                    />
+                  </div>
+                  <div className="col-md-7">
+                    <div className="mb-2">
+                      <code className="text-warning me-2">
+                        {juegoDetalle.codigo}
+                      </code>
+                      <Insignia clase="badge bg-secondary">
+                        {juegoDetalle.categoria}
+                      </Insignia>
+                    </div>
+                    <h4 className="fw-bold text-white mb-2">
+                      {juegoDetalle.nombre}
+                    </h4>
+                    <p className="text-light small mb-3">
+                      {juegoDetalle.descripcion || "Sin descripción registrada."}
+                    </p>
+                    <ul className="list-unstyled small text-white-50 mb-0">
+                      <li className="mb-1">
+                        <strong className="text-light">Precio:</strong>{" "}
+                        <span className="text-warning fw-bold">
+                          {formatoPesos(juegoDetalle.precio)}
+                        </span>
+                      </li>
+                      <li className="mb-1">
+                        <strong className="text-light">Descuento activo:</strong>{" "}
+                        {juegoDetalle.descuento}%
+                      </li>
+                      <li className="mb-1">
+                        <strong className="text-light">Stock actual:</strong>{" "}
+                        {juegoDetalle.stock} unidades
+                      </li>
+                      <li>
+                        <strong className="text-light">Umbral Stock Crítico:</strong>{" "}
+                        {juegoDetalle.stockCritico} unidades
+                        {juegoDetalle.stock <= juegoDetalle.stockCritico && (
+                          <span className="badge bg-danger ms-2">
+                            Alerta de reposición
+                          </span>
+                        )}
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+              <div className="modal-footer border-secondary">
+                <button
+                  type="button"
+                  className="btn btn-outline-light"
+                  onClick={() => setJuegoDetalle(null)}
+                >
+                  Cerrar
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {modalAbierto && !soloLectura && (
         <div
           className="modal fade show d-block"
           tabIndex={-1}
@@ -346,11 +566,12 @@ function MantenedorJuegos({ alActualizarCatalogo }: Props) {
                 <button
                   type="button"
                   className="btn-close btn-close-white"
+                  aria-label="Cerrar"
                   onClick={() => setModalAbierto(false)}
                 />
               </div>
 
-              <form onSubmit={(e) => void manejarGuardar(e)}>
+              <form onSubmit={(e) => void manejarGuardar(e)} noValidate>
                 <div className="modal-body p-4">
                   {errorModal && (
                     <div className="alert alert-danger py-2 small" role="alert">
@@ -358,16 +579,26 @@ function MantenedorJuegos({ alActualizarCatalogo }: Props) {
                     </div>
                   )}
 
+                  {alertaStockModal && (
+                    <div className="alert alert-warning py-2 small" role="alert">
+                      Alerta de inventario: el stock ingresado ({stock}) es igual o inferior al stock crítico ({stockCritico}).
+                    </div>
+                  )}
+
                   <div className="row g-3">
                     <div className="col-12 col-md-6">
-                      <label className="form-label text-light fw-bold">
-                        Código del Juego:
+                      <label
+                        htmlFor="juego-codigo"
+                        className="form-label text-light fw-bold"
+                      >
+                        Código del Producto (mín. 3 caracteres)
                       </label>
                       <input
+                        id="juego-codigo"
                         type="text"
                         className="form-control"
                         placeholder="Ej: CP2099"
-                        maxLength={10}
+                        minLength={3}
                         value={codigo}
                         onChange={(e) => setCodigo(e.target.value)}
                         required
@@ -375,10 +606,14 @@ function MantenedorJuegos({ alActualizarCatalogo }: Props) {
                     </div>
 
                     <div className="col-12 col-md-6">
-                      <label className="form-label text-light fw-bold">
-                        Nombre del Juego:
+                      <label
+                        htmlFor="juego-nombre"
+                        className="form-label text-light fw-bold"
+                      >
+                        Nombre del Juego (máx. 100)
                       </label>
                       <input
+                        id="juego-nombre"
                         type="text"
                         className="form-control"
                         placeholder="Ej: Cyberpunk 2099"
@@ -389,48 +624,76 @@ function MantenedorJuegos({ alActualizarCatalogo }: Props) {
                       />
                     </div>
 
-                    <div className="col-12 col-md-6">
-                      <label className="form-label text-light fw-bold">
-                        Categoría:
+                    <div className="col-12 col-md-4">
+                      <label
+                        htmlFor="juego-categoria"
+                        className="form-label text-light fw-bold"
+                      >
+                        Categoría
                       </label>
                       <select
+                        id="juego-categoria"
                         className="form-select"
                         value={categoria}
                         onChange={(e) => setCategoria(e.target.value)}
                         required
                       >
-                        <option value="Acción">Acción</option>
-                        <option value="Aventura">Aventura</option>
-                        <option value="Horror">Horror</option>
-                        <option value="Deportes">Deportes</option>
-                        <option value="Lucha">Lucha</option>
-                        <option value="Casual">Casual</option>
-                        <option value="Carreras">Carreras</option>
-                        <option value="Estrategia">Estrategia</option>
-                        <option value="Plataformas">Plataformas</option>
+                        {opcionesCategorias.map((cat) => (
+                          <option key={cat} value={cat}>
+                            {cat}
+                          </option>
+                        ))}
                       </select>
                     </div>
 
-                    <div className="col-12 col-md-6">
-                      <label className="form-label text-light fw-bold">
-                        Precio ($ CLP):
+                    <div className="col-12 col-md-4">
+                      <label
+                        htmlFor="juego-precio"
+                        className="form-label text-light fw-bold"
+                      >
+                        Precio ($ CLP, 0 = FREE)
                       </label>
                       <input
+                        id="juego-precio"
                         type="number"
                         className="form-control"
-                        placeholder="19990"
-                        min="1"
+                        placeholder="0 o ej. 19990"
+                        min="0"
                         value={precio}
                         onChange={(e) => setPrecio(e.target.value)}
                         required
                       />
                     </div>
 
-                    <div className="col-12 col-md-6">
-                      <label className="form-label text-light fw-bold">
-                        Stock:
+                    <div className="col-12 col-md-4">
+                      <label
+                        htmlFor="juego-descuento"
+                        className="form-label text-light fw-bold"
+                      >
+                        % Oferta (opcional)
                       </label>
                       <input
+                        id="juego-descuento"
+                        type="number"
+                        className="form-control"
+                        placeholder="0"
+                        min="0"
+                        max="90"
+                        step="1"
+                        value={descuento}
+                        onChange={(e) => setDescuento(e.target.value)}
+                      />
+                    </div>
+
+                    <div className="col-12 col-md-6">
+                      <label
+                        htmlFor="juego-stock"
+                        className="form-label text-light fw-bold"
+                      >
+                        Stock (entero &gt;= 0)
+                      </label>
+                      <input
+                        id="juego-stock"
                         type="number"
                         className="form-control"
                         placeholder="10"
@@ -443,13 +706,14 @@ function MantenedorJuegos({ alActualizarCatalogo }: Props) {
                     </div>
 
                     <div className="col-12 col-md-6">
-                      <label className="form-label text-light fw-bold">
-                        Stock Crítico:{" "}
-                        <small className="text-white-50 fw-normal">
-                          (Opcional)
-                        </small>
+                      <label
+                        htmlFor="juego-stock-critico"
+                        className="form-label text-light fw-bold"
+                      >
+                        Stock Crítico (opcional, entero &gt;= 0)
                       </label>
                       <input
+                        id="juego-stock-critico"
                         type="number"
                         className="form-control"
                         placeholder="3"
@@ -461,35 +725,50 @@ function MantenedorJuegos({ alActualizarCatalogo }: Props) {
                     </div>
 
                     <div className="col-12">
-                      <label className="form-label text-light fw-bold">
-                        Descripción:
-                      </label>
+                      <div className="d-flex justify-content-between align-items-center">
+                        <label
+                          htmlFor="juego-descripcion"
+                          className="form-label text-light fw-bold"
+                        >
+                          Descripción (opcional)
+                        </label>
+                        <small className="text-white-50">
+                          {descripcion.length}/500
+                        </small>
+                      </div>
                       <textarea
+                        id="juego-descripcion"
                         className="form-control"
                         rows={3}
-                        placeholder="Breve reseña del videojuego..."
+                        maxLength={500}
+                        placeholder="Breve reseña del videojuego (máx. 500 caracteres)..."
                         value={descripcion}
                         onChange={(e) => setDescripcion(e.target.value)}
                       />
                     </div>
 
                     <div className="col-12">
-                      <label className="form-label text-light fw-bold">
-                        Cargar Imagen:{" "}
-                        <small className="text-white-50 fw-normal">
-                          (Opcional)
-                        </small>
+                      <label
+                        htmlFor="juego-archivo"
+                        className="form-label text-light fw-bold"
+                      >
+                        Cargar Imagen (opcional)
                       </label>
                       <input
+                        id="juego-archivo"
                         type="file"
                         className="form-control"
                         accept="image/*"
                         onChange={manejarArchivo}
                       />
+                      <label htmlFor="juego-imagen-url" className="visually-hidden">
+                        URL de imagen
+                      </label>
                       <input
+                        id="juego-imagen-url"
                         type="text"
                         className="form-control form-control-sm mt-2"
-                        placeholder="O pega el link de la imagen"
+                        placeholder="O pega el enlace / ruta de la imagen"
                         value={imagenUrl}
                         onChange={(e) => {
                           setImagenUrl(e.target.value);

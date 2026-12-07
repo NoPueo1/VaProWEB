@@ -91,7 +91,7 @@ function Login({ alIniciarSesionExitoso }: Props) {
             </div>
           )}
 
-          <form onSubmit={manejarSubmit}>
+          <form onSubmit={(e) => void manejarSubmit(e)} noValidate>
             <div className="mb-3">
               <label htmlFor="loginEmail" className="form-label text-light">
                 Correo Institucional
@@ -101,10 +101,15 @@ function Login({ alIniciarSesionExitoso }: Props) {
                 className="form-control"
                 id="loginEmail"
                 placeholder="ejemplo@duoc.cl"
+                maxLength={100}
+                autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
               />
+              <small className="form-text text-white-50">
+                Permitidos: @duoc.cl, @profesor.duoc.cl o @gmail.com
+              </small>
             </div>
 
             <div className="mb-4">
@@ -116,15 +121,22 @@ function Login({ alIniciarSesionExitoso }: Props) {
                 className="form-control"
                 id="loginPassword"
                 placeholder="••••••••"
+                minLength={4}
+                maxLength={10}
+                autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
               />
+              <small className="form-text text-white-50">
+                Entre 4 y 10 caracteres
+              </small>
             </div>
 
             <Boton
               tipo="submit"
               clase="btn btn-morado w-100 fw-bold mb-3 py-2"
+              deshabilitado={cargando}
             >
               {cargando ? "Validando..." : "Ingresar"}
             </Boton>
@@ -143,16 +155,18 @@ function Login({ alIniciarSesionExitoso }: Props) {
               className="p-3 rounded-2 border border-secondary border-opacity-25 text-center"
               style={{ backgroundColor: "#14111f" }}
             >
-              <small className="text-white-50 d-block mb-1">
-                Cuentas iniciales en PostgreSQL:
+              <small className="text-white-50 d-block mb-2">
+                Cuentas de prueba en PostgreSQL (Clave: <strong>1234</strong>):
               </small>
-              <span className="badge bg-secondary me-1">
-                Admin: admin@duoc.cl
-              </span>
-              <span className="badge bg-secondary me-1">
-                Vendedor: carlos.vargas@profesor.duoc.cl
-              </span>
-              <span className="badge bg-secondary">Clave: 1234</span>
+              <div className="d-flex flex-wrap justify-content-center gap-1">
+                <span className="badge bg-danger">Admin: admin@duoc.cl</span>
+                <span className="badge bg-info text-dark">
+                  Vendedor: carlos.vargas@profesor.duoc.cl
+                </span>
+                <span className="badge bg-secondary">
+                  Cliente: matias.perez@gmail.com
+                </span>
+              </div>
             </div>
           </form>
         </div>

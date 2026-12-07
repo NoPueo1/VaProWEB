@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -68,13 +69,14 @@ public class UsuarioController {
     }
 
     @DeleteMapping("/{id}")
-    @Operation(summary = "Eliminar usuario por ID", description = "Elimina un usuario de la BD.")
+    @Operation(summary = "Eliminar usuario por ID", description = "Elimina un usuario de la BD impidiendo eliminar la sesión actual.")
     @ApiResponses({
         @ApiResponse(responseCode = "204", description = "Usuario eliminado"),
         @ApiResponse(responseCode = "404", description = "Usuario no encontrado")
     })
-    public ResponseEntity<Void> eliminarUsuario(@PathVariable Long id) {
-        usuarioService.eliminar(id);
+    public ResponseEntity<Void> eliminarUsuario(@PathVariable Long id, Authentication authentication) {
+        String correoActual = authentication != null ? authentication.getName() : null;
+        usuarioService.eliminar(id, correoActual);
         return ResponseEntity.noContent().build();
     }
 }
